@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astrologer profile</title>
+<script src="assets/runtime.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);}
+a{color:var(--muted);text-decoration:none}a:hover{color:var(--gold-text)}
+button{font-family:inherit;cursor:pointer}select{font-family:inherit}
+@media (max-width:860px){.navlinks{display:none !important}}
+
+body{color-scheme:dark}input,select,textarea{color:inherit;background-color:var(--surface)}input[type=checkbox],input[type=radio],input[type=range]{background-color:transparent}::placeholder{color:var(--faint)}option{background:var(--surface);color:var(--ink)}h1,h2,h3{letter-spacing:-0.01em}
+
+.th-dark{--page:radial-gradient(130% 70% at 50% 0%,#17235A 0%,#0A0F2A 48%,#05070F 100%);--night:linear-gradient(180deg,#141E4D 0%,var(--footer) 100%);--surface:#10163A;--surface2:#1A2148;--chip:#1C2452;--deep:#0B1030;--line:rgba(226,190,110,0.24);--line2:rgba(226,190,110,0.16);--ink:#F5ECD7;--muted:#ABA6C6;--muted2:#CFC6EA;--faint:#7F7A9C;--gold-text:#F3D27A;--accent-text:#F2C14E;--gold-tint:#2A2516;--gold-line:#D4AF37;--art:#E9C25A;--icon:#E2C377;--star:#FFFFFF;--err:#FF7A6E;--ok:#4FD08A;--ok-tint:#0F2A22;--err-tint:#33161A;--warn-tint:#33280F;--glass:rgba(20,28,70,0.72);--footer:var(--footer);--shadow:rgba(0,0,0,0.45);--scrim:rgba(3,4,12,0.72)}
+.th-light{--page:radial-gradient(130% 70% at 50% 0%,#FFFFFF 0%,#FFF4DC 45%,#FCE7BE 100%);--night:linear-gradient(180deg,#FFE3A0 0%,#FFF4DC 100%);--surface:#FFFFFF;--surface2:#FFF8EA;--chip:#FFF0CC;--deep:#FFFFFF;--line:rgba(169,120,30,0.26);--line2:rgba(169,120,30,0.16);--ink:#1E1A3A;--muted:#5E5873;--muted2:#4A4560;--faint:#77718D;--gold-text:#8A5A00;--accent-text:#8A5A00;--gold-tint:#FFF0CC;--gold-line:#C9962E;--art:#C9962E;--icon:#A9781E;--star:#C9962E;--err:#C2362B;--ok:#13804A;--ok-tint:#E3F5EB;--err-tint:#FDECEA;--warn-tint:#FFF0CC;--glass:rgba(255,255,255,0.72);--footer:#FFF0CC;--shadow:rgba(120,80,10,0.14);--scrim:rgba(40,28,8,0.45)}
+.th-dark,.th-light{color:var(--ink)}
+/*motion-start*/
+@keyframes mUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes mFade{from{opacity:0}to{opacity:1}}
+@keyframes mDrop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes mPop{from{opacity:0;transform:translateY(14px) scale(0.96)}to{opacity:1;transform:none}}
+@keyframes mToast{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes mSpin{to{transform:rotate(360deg)}}
+@keyframes mTwinkle{0%,100%{opacity:0.9}50%{opacity:0.15}}
+@keyframes mFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes mGlow{0%,100%{box-shadow:0 0 0 0 rgba(31,164,99,0.55)}60%{box-shadow:0 0 0 7px rgba(31,164,99,0)}}
+@keyframes mSheen{0%{transform:translateX(-120%) skewX(-20deg)}55%,100%{transform:translateX(320%) skewX(-20deg)}}
+@media (prefers-reduced-motion:no-preference){
+  button,a,input,select,textarea,label{transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .25s ease,background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease,filter .2s ease}
+  header{animation:mDrop .55s cubic-bezier(.2,.7,.2,1) backwards}
+  main>*,[class^="th-"]>section,[class^="th-"]>div:not([style*="position:fixed"]){animation:mUp .7s cubic-bezier(.2,.7,.2,1) backwards}
+  main>*:nth-child(2),[class^="th-"]>section:nth-of-type(2){animation-delay:.08s}
+  main>*:nth-child(3),[class^="th-"]>section:nth-of-type(3){animation-delay:.16s}
+  main>*:nth-child(4),[class^="th-"]>section:nth-of-type(4){animation-delay:.24s}
+  main>*:nth-child(5),[class^="th-"]>section:nth-of-type(5){animation-delay:.32s}
+  main>*:nth-child(n+6),[class^="th-"]>section:nth-of-type(n+6){animation-delay:.4s}
+  footer{animation:mFade .9s .3s ease backwards}
+  [style*="display:grid"]>*,[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]{animation:mUp .6s cubic-bezier(.2,.7,.2,1) backwards}
+  [style*="display:grid"]>*:nth-child(2),[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]:nth-child(2){animation-delay:.06s}
+  [style*="display:grid"]>*:nth-child(3),[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]:nth-child(3){animation-delay:.12s}
+  [style*="display:grid"]>*:nth-child(4),[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]:nth-child(4){animation-delay:.18s}
+  [style*="display:grid"]>*:nth-child(5),[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]:nth-child(5){animation-delay:.24s}
+  [style*="display:grid"]>*:nth-child(n+6),[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]:nth-child(n+6){animation-delay:.3s}
+  @supports (animation-timeline:view()){
+    [style*="display:grid"]>*,[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]{animation:mUp linear backwards;animation-timeline:view();animation-range:entry 0% entry 35%;animation-delay:0s}
+  }
+  [style*="display:grid"]>[style*="background:var(--surface)"][style*="border-radius"],[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s ease,border-color .2s ease}
+  [style*="display:grid"]>[style*="background:var(--surface)"][style*="border-radius"]:hover,[style*="flex-wrap:wrap"]>[style*="background:var(--surface)"][style*="border-radius"]:hover{transform:translateY(-4px);box-shadow:0 18px 36px var(--shadow);border-color:var(--gold-line)}
+  :is(a,button)[style*="linear-gradient(135deg,#F7DE95"]{position:relative;overflow:hidden;isolation:isolate}
+  :is(a,button)[style*="linear-gradient(135deg,#F7DE95"]::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent);transform:translateX(-120%) skewX(-20deg);pointer-events:none;z-index:1}
+  :is(a,button)[style*="linear-gradient(135deg,#F7DE95"]:hover::after{animation:mSheen 1s ease}
+  :is(a,button)[style*="linear-gradient(135deg,#F7DE95"]:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(212,169,64,0.42);filter:saturate(1.08)}
+  button:not(:disabled):active,a:active{transform:scale(0.97)}
+  [style*="border-radius:999px"]:is(a,button):not([style*="linear-gradient(135deg,#F7DE95"]):hover{transform:translateY(-1px)}
+  [role="dialog"]{animation:mPop .32s cubic-bezier(.2,.8,.2,1.1) backwards}
+  :has(>[role="dialog"]){animation:mFade .22s ease backwards}
+  [role="status"][style*="position:fixed"]{animation:mToast .35s cubic-bezier(.2,.8,.2,1.1) backwards}
+  [role="tabpanel"],[role="tablist"]+*{animation:mFade .35s ease backwards}
+  div[aria-hidden="true"][style*="z-index:-1"]>svg[viewBox]:not([preserveAspectRatio]){animation:mSpin 120s linear infinite;transform-origin:50% 50%}
+  svg[preserveAspectRatio] circle:nth-of-type(3n){animation:mTwinkle 3.2s ease-in-out infinite}
+  svg[preserveAspectRatio] circle:nth-of-type(3n+1){animation:mTwinkle 4.6s 1.2s ease-in-out infinite}
+  [style*="border-radius:50%"][style*="background:#1FA463"],[style*="border-radius:50%"][style*="background:var(--ok)"]{animation:mGlow 2.2s ease-out infinite}
+  .heroart{animation:mUp .8s .25s cubic-bezier(.2,.7,.2,1) backwards,mFloat 6s 1.2s ease-in-out infinite}
+  .arches>a{animation:mUp .8s cubic-bezier(.2,.7,.2,1) backwards}
+  .arches>a:nth-child(1){animation-delay:.25s}.arches>a:nth-child(2){animation-delay:.1s}.arches>a:nth-child(3){animation-delay:.4s}
+  .arches>a>div{animation:mFloat 7s 1s ease-in-out infinite}.arches>a:nth-child(2)>div{animation-duration:8s;animation-delay:1.6s}
+  img[style*="border-radius:50%"]{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+  a:hover img[style*="border-radius:50%"],[style*="background:var(--surface)"][style*="border-radius"]:hover img[style*="border-radius:50%"]{transform:scale(1.06)}
+  .ddm{animation:mPop .2s ease backwards}
+}
+/*motion-end*/
+</style>
+</helmet>
+<div class="{{themeClass}}" style="background:var(--page);width:100%;min-height:100vh;display:flex;flex-direction:column">
+  <header style="background:var(--night);color:var(--ink);position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid var(--line)"><div aria-hidden="true" style="position:absolute;inset:0;z-index:-1;pointer-events:none"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 1440 72" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;pointer-events:none"><circle cx="466" cy="11" r="1.6" opacity="0.35" style="fill:var(--art)"></circle><circle cx="772" cy="26" r="0.6" opacity="0.5" style="fill:var(--art)"></circle><circle cx="624" cy="5" r="0.6" opacity="0.9" style="fill:var(--art)"></circle><circle cx="814" cy="68" r="1.6" opacity="0.35" style="fill:var(--star)"></circle><circle cx="571" cy="70" r="0.6" opacity="0.5" style="fill:var(--star)"></circle><circle cx="208" cy="8" r="1" opacity="0.5" style="fill:var(--art)"></circle><circle cx="823" cy="14" r="0.6" opacity="0.35" style="fill:var(--star)"></circle><circle cx="891" cy="36" r="1.2" opacity="0.9" style="fill:var(--star)"></circle><circle cx="670" cy="66" r="1" opacity="0.7" style="fill:var(--star)"></circle><circle cx="259" cy="56" r="0.6" opacity="0.7" style="fill:var(--star)"></circle><circle cx="1260" cy="53" r="1" opacity="0.35" style="fill:var(--art)"></circle><circle cx="602" cy="55" r="0.8" opacity="0.9" style="fill:var(--star)"></circle><circle cx="1385" cy="6" r="1.2" opacity="0.7" style="fill:var(--star)"></circle><circle cx="504" cy="36" r="1" opacity="0.35" style="fill:var(--star)"></circle><circle cx="1360" cy="34" r="1.6" opacity="0.35" style="fill:var(--art)"></circle><circle cx="1010" cy="47" r="1.6" opacity="0.9" style="fill:var(--star)"></circle><circle cx="556" cy="48" r="0.6" opacity="0.9" style="fill:var(--star)"></circle><circle cx="880" cy="36" r="0.8" opacity="0.7" style="fill:var(--star)"></circle><circle cx="357" cy="28" r="1" opacity="0.35" style="fill:var(--star)"></circle><circle cx="578" cy="20" r="0.8" opacity="0.9" style="fill:var(--star)"></circle><circle cx="401" cy="30" r="1" opacity="0.9" style="fill:var(--star)"></circle><circle cx="217" cy="13" r="0.8" opacity="0.5" style="fill:var(--art)"></circle><circle cx="1197" cy="13" r="1" opacity="0.35" style="fill:var(--star)"></circle><circle cx="770" cy="44" r="1" opacity="0.5" style="fill:var(--star)"></circle><circle cx="742" cy="44" r="1.6" opacity="0.35" style="fill:var(--star)"></circle><circle cx="1254" cy="69" r="1.6" opacity="0.9" style="fill:var(--star)"></circle><circle cx="568" cy="35" r="1" opacity="0.35" style="fill:var(--star)"></circle><circle cx="1418" cy="32" r="0.6" opacity="0.7" style="fill:var(--star)"></circle><circle cx="147" cy="41" r="1.2" opacity="0.35" style="fill:var(--star)"></circle><circle cx="884" cy="5" r="0.8" opacity="0.9" style="fill:var(--star)"></circle><circle cx="363" cy="25" r="1" opacity="0.9" style="fill:var(--star)"></circle><circle cx="1222" cy="72" r="1" opacity="0.9" style="fill:var(--star)"></circle><circle cx="124" cy="7" r="1" opacity="0.7" style="fill:var(--star)"></circle><circle cx="997" cy="37" r="0.8" opacity="0.7" style="fill:var(--star)"></circle><circle cx="782" cy="2" r="1.2" opacity="0.7" style="fill:var(--star)"></circle><circle cx="1243" cy="50" r="1" opacity="0.7" style="fill:var(--star)"></circle><circle cx="512" cy="16" r="1.2" opacity="0.7" style="fill:var(--star)"></circle><circle cx="883" cy="57" r="0.8" opacity="0.5" style="fill:var(--star)"></circle><circle cx="1065" cy="16" r="1.2" opacity="0.9" style="fill:var(--star)"></circle><circle cx="42" cy="2" r="1" opacity="0.9" style="fill:var(--star)"></circle></svg></div>
+    <div style="max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:28px;flex-wrap:wrap">
+      <a href="index.html" style="display:flex;align-items:center;gap:10px;color:var(--ink)">
+        <span style="width:36px;height:36px;border-radius:10px;background:var(--chip);border:1px solid var(--line);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--art)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></span>
+        <span style="font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:18px">[Brand name]</span>
+      </a>
+      <nav class="navlinks" aria-label="Main" style="display:flex;gap:24px;flex:1;flex-wrap:wrap"><a href="astrologers.html" aria-current="page" style="color:var(--ink);font-weight:600;font-size:15px;border-bottom:2px solid var(--gold-line);padding:10px 0 2px">Talk to Astrologer</a><a href="book.html" style="color:var(--muted2);font-weight:500;font-size:15px;padding:10px 0 2px">Book a session</a><a href="shop.html" style="color:var(--muted2);font-weight:500;font-size:15px;padding:10px 0 2px">Shop</a><a href="horoscope.html" style="color:var(--muted2);font-weight:500;font-size:15px;padding:10px 0 2px">Horoscope</a><a href="live.html" style="color:var(--muted2);font-weight:500;font-size:15px;padding:10px 0 2px">Live</a></nav>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto"><button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" title="{{themeLabel}}" style="height:40px;min-width:40px;padding:0;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;display:none"><sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--icon)"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if><sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--icon)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></sc-if></button><a href="search.html" aria-label="Search" style="height:40px;min-width:40px;padding:0 12px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--icon)"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></a><a href="wallet.html" aria-label="Wallet balance 240 rupees" style="height:40px;min-width:40px;padding:0 12px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--icon)"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>₹240</a><a href="cart.html" aria-label="Cart, 2 items" style="height:40px;min-width:40px;padding:0 12px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--icon)"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2 2h3l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"></path></svg><span style="font-size:13px">2</span></a><a href="account.html#notifications" aria-label="Notifications, 3 new" style="height:40px;min-width:40px;padding:0 12px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--icon)"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><span style="position:absolute;top:7px;right:9px;width:8px;height:8px;border-radius:50%;background:#F2A516"></span></a><a href="dashboard.html" aria-label="My account, Priya Nair" style="width:40px;height:40px;border-radius:50%;background:var(--gold-tint);color:var(--gold-text);border:1.5px solid var(--gold-line);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:15px;box-sizing:border-box"><img src="assets/portraits/6ef30f0cab0fa81cf681682ab48b9bc8.svg" alt="" style="width:100%;height:100%;border-radius:50%;display:block;object-fit:cover"></a></div>
+    </div>
+  </header>
+
+  <main style="max-width:1200px;width:100%;box-sizing:border-box;margin:0 auto;padding:28px 24px 56px;display:flex;flex-direction:column;gap:20px">
+    <nav aria-label="Breadcrumb" style="font-size:13px;color:var(--muted)"><a href="index.html">Home</a> / <a href="astrologers.html">Talk to Astrologer</a> / Acharya Ravi Sharma</nav>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <section style="background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+          <span style="position:relative;flex:none;width:112px;height:112px;border-radius:50%;background:var(--gold-tint);color:var(--gold-text);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',sans-serif;font-weight:700;font-size:36px"><img src="assets/portraits/3dc4bed28b7d2a09fac35f77eb8b1191.svg" alt="" style="width:100%;height:100%;border-radius:50%;display:block;object-fit:cover"><span style="position:absolute;right:4px;bottom:4px;width:20px;height:20px;border-radius:50%;background:#1FA463;border:3px solid var(--surface)"></span></span>
+          <div style="flex:1 1 300px;display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h1 style="margin:0;font-family:'Playfair Display',sans-serif;font-size:28px">Acharya Ravi Sharma</h1><span style="display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--gold-tint);color:var(--gold-text);font-size:13px;font-weight:600">Verified</span></div>
+            <span style="color:var(--muted);font-size:16px">Vedic, KP astrology · 14 years · Hindi, English</span>
+            <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:8px;font-size:15px"><span><strong>★ 4.9</strong> <span style="color:var(--muted)">2,184 reviews</span></span><span><strong>18.4k</strong> <span style="color:var(--muted)">sessions</span></span><span><strong>96%</strong> <span style="color:var(--muted)">repeat users</span></span></div>
+          </div>
+        </section>
+        <section style="background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:14px">
+          <h2 style="margin:0;font-family:'Playfair Display',sans-serif;font-size:20px">About</h2>
+          <p style="margin:0;font-size:16px;line-height:26px;max-width:720px">Third-generation Vedic astrologer from Varanasi. I focus on career timing, marriage compatibility and Dasha analysis, and I explain every prediction in plain language with practical, low-cost remedies.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px"><span style="height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;font-size:14px">Career</span><span style="height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;font-size:14px">Marriage</span><span style="height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;font-size:14px">Kundli matching</span><span style="height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;font-size:14px">Dasha analysis</span><span style="height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;font-size:14px">Gemstones</span></div>
+        </section>
+        <section style="background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0;font-family:'Playfair Display',sans-serif;font-size:20px">Reviews</h2>
+            <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)">Show <select value="{{filter}}" onChange="{{onFilter}}" style="height:38px;border:1.5px solid var(--line);border-radius:8px;padding:0 8px;font-size:14px;color:var(--ink);background:var(--surface)"><option value="all">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option></select></label></div>
+          <sc-for list="{{reviews}}" as="r" hint-placeholder-count="3">
+            <div style="border-top:1px solid var(--line2);padding-top:14px;display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;justify-content:space-between"><strong style="font-size:15px">{{r.who}}</strong><span style="color:var(--gold-text);font-weight:700">{{r.stars}}</span></div>
+              <p style="margin:0;font-size:15px;line-height:23px">{{r.text}}</p>
+              <span style="font-size:13px;color:var(--muted)">{{r.when}}</span>
+            </div>
+          </sc-for>
+          <sc-if value="{{more}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{loadMore}}" style="align-self:flex-start;height:42px;padding:0 16px;border-radius:10px;border:1.5px solid var(--gold-line);background:var(--surface);color:var(--muted);font-weight:600">Show more reviews</button></sc-if>
+        </section>
+      </div>
+
+      <aside aria-label="Start a consultation" style="flex:1 1 300px;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box">
+        <span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--ok-tint);color:var(--ok);font-size:13px;font-weight:700"><span style="width:8px;height:8px;border-radius:50%;background:#1FA463"></span>Online now · replies in about 30 s</span>
+        <div role="radiogroup" aria-label="Consultation type" style="display:flex;gap:8px">
+          <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+            <button type="button" role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="flex:1;height:64px;border-radius:12px;border:1.5px solid {{m.border}};background:{{m.bg}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span style="font-weight:600;font-size:15px;color:var(--ink)">{{m.label}}</span><span style="font-size:13px;color:var(--muted)">₹32/min</span></button>
+          </sc-for>
+        </div>
+        <label for="bp" style="font-size:14px;font-weight:600">Birth profile</label>
+        <select id="bp" value="{{profile}}" onChange="{{onProfile}}" style="height:46px;border:1.5px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px;color:var(--ink);background:var(--surface)"><option>Priya Nair · 21 Aug 1997, Kochi</option><option>Arjun Nair (husband) · 3 Feb 1995, Pune</option></select>
+        <div style="background:var(--page);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px">
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Wallet balance</span><strong>₹240</strong></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Enough for about</span><strong style="color:var(--ok)">7 min</strong></div>
+        </div>
+        <sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{send}}" style="height:52px;border:0;border-radius:999px;background:linear-gradient(135deg,#F7DE95 0%,#D9AE45 52%,#A9781E 100%);color:#1A1205;font-weight:600;font-size:16px;box-shadow:0 8px 22px rgba(212,169,64,0.25),inset 0 1px 0 rgba(255,255,255,0.45)">Start {{modeLower}} · ₹32/min</button>
+        </sc-if>
+        <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="background:var(--gold-tint);color:var(--gold-text);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:14px">
+            <strong>Request sent to Ravi Sharma</strong><span>We'll open the {{modeLower}} as soon as he accepts.</span>
+            <div style="display:flex;gap:8px"><a href="consult.html" style="height:40px;padding:0 14px;border-radius:999px;background:linear-gradient(135deg,#F7DE95 0%,#D9AE45 52%,#A9781E 100%);color:#1A1205;font-weight:600;display:flex;align-items:center;box-shadow:0 8px 22px rgba(212,169,64,0.25),inset 0 1px 0 rgba(255,255,255,0.45)">Preview session</a><button type="button" onClick="{{cancel}}" style="height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--gold-line);background:var(--surface);color:var(--muted);font-weight:600">Cancel request</button></div>
+          </div>
+        </sc-if>
+        <a href="wallet.html" style="text-align:center;font-weight:600;font-size:14px">Recharge wallet</a>
+        <p style="margin:0;font-size:12px;color:var(--muted);text-align:center">Billed per minute. Stop any time; unused balance stays in your wallet.</p>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"light"},"$preview":{"width":1440,"height":1060}}'>const PHOTOS = {"AG": "assets/portraits/a4278589c96f4efe3c303aa7adc404d4.svg", "AM": "assets/portraits/0c066e3c7f0d1dc847a10feae36d124a.svg", "DS": "assets/portraits/14255a5a2ca70a58748462194b7886ee.svg", "HB": "assets/portraits/b0ae02e499a6bdfe909f784d672ed8fe.svg", "KN": "assets/portraits/031bf8b53702ae6b062ac865f2ba50ec.svg", "KR": "assets/portraits/4130962faacc472d3781b8e8f844ce6d.svg", "MI": "assets/portraits/97acd28043d8cfcb5e80e8449e8c1fab.svg", "PM": "assets/portraits/4abbfd95cf9b4020d622bb0e8ecb4854.svg", "PN": "assets/portraits/6ef30f0cab0fa81cf681682ab48b9bc8.svg", "RF": "assets/portraits/2265c776d19d8acb428bb20a3850e5d3.svg", "RN": "assets/portraits/f4b98b50407fd3cc6fdd8c8afb5bceed.svg", "RS": "assets/portraits/3dc4bed28b7d2a09fac35f77eb8b1191.svg", "SJ": "assets/portraits/91a2cf99cc43e93020186cde91648673.svg", "SK": "assets/portraits/e44c3e3a0dccf8bb9f42f2b2485e92a6.svg", "TK": "assets/portraits/1e77b93dca63246ffcbed2cbd9faa153.svg", "VR": "assets/portraits/fea750c05f8d31c7ac5d05f0b16ead9e.svg"};
+function photoOf(i){ return PHOTOS[i] || PHOTOS.PN; }
+
+class Component extends DCLogic {
+  themeName(){ return this.props.theme || 'light'; }
+  toggleTheme(){ const t = this.themeName() === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('astro-theme', t); } catch (e) {} this.setState({ theme: t }); }
+
+  constructor(p){ super(p); this.state = { mode: 'Chat', profile: 'Priya Nair · 21 Aug 1997, Kochi', sent: false, filter: 'all', shown: 3 }; }
+  renderVals() {
+    const s = this.state;
+    const all = [
+      { who: 'Ankit M.', n: 5, text: 'He told me the job change would come after March. It did, in the first week of April. Very patient.', when: '2 days ago · Chat, 18 min' },
+      { who: 'Kavya R.', n: 5, text: 'Explained my Kundli matching clearly and did not push expensive remedies.', when: '1 week ago · Call, 25 min' },
+      { who: 'Rohit S.', n: 4, text: 'Accurate on career. Wait time was about 6 minutes at night.', when: '2 weeks ago · Chat, 11 min' },
+      { who: 'Meenakshi P.', n: 5, text: 'Calm and respectful. Gave simple remedies I could actually follow.', when: '3 weeks ago · Call, 14 min' },
+      { who: 'Harpreet K.', n: 4, text: 'Good reading on my business. I wish the session summary had more detail.', when: '1 month ago · Chat, 20 min' }
+    ];
+    const f = all.filter(r => s.filter === 'all' || String(r.n) === s.filter);
+    const modes = ['Chat','Call'].map(l => { const on = s.mode === l; return { label: l, on: on ? 'true' : 'false', bg: on ? 'var(--gold-tint)' : 'var(--surface)', border: on ? 'var(--gold-line)' : 'var(--line)', pick: () => this.setState({ mode: l, sent: false }) }; });
+    return { themeClass: 'th-' + this.themeName(), isDark: this.themeName() === 'dark', isLight: this.themeName() !== 'dark', toggleTheme: () => this.toggleTheme(), themeLabel: this.themeName() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme', 
+      modes, modeLower: s.mode.toLowerCase(), profile: s.profile, sent: s.sent, notSent: !s.sent,
+      reviews: f.slice(0, s.shown).map(r => ({ ...r, stars: '★'.repeat(r.n) + '☆'.repeat(5 - r.n) })),
+      more: f.length > s.shown, filter: s.filter,
+      onFilter: e => this.setState({ filter: e.target.value, shown: 3 }), loadMore: () => this.setState({ shown: s.shown + 3 }),
+      onProfile: e => this.setState({ profile: e.target.value }),
+      send: () => this.setState({ sent: true }), cancel: () => this.setState({ sent: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
