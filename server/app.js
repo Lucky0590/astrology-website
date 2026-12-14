@@ -1,12 +1,17 @@
 import express from 'express';
 import * as store from './store.js';
+import { dbEnvName, connect } from './db.js';
 
 const app = express();
 app.use(express.json());
 const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).then((d) => (d === null ? res.status(404).json({ error: 'Not found' }) : res.json(d))).catch(next);
 
 const r = express.Router();
-r.get('/health', h(() => ({ ok: true, data: store.mode() })));
+r.get('/health', h(async () => {
+  const out = { ok: true, data: store.mode(), env: dbEnvName() };
+  if (out.env) { try { await connect(); out.connected = true; } catch (e) { out.connected = false; out.error = e.name; } }
+  return out;
+}));
 r.get('/astrologers', h((q) => store.listAstrologers(q.query)));
 r.get('/astrologers/:slug', h((q) => store.getAstrologer(q.params.slug)));
 r.get('/products', h((q) => store.listProducts(q.query)));
