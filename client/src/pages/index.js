@@ -1,0 +1,51 @@
+import { lazy } from 'react';
+
+const AccountPage = lazy(() => import('./AccountPage.jsx'));
+const AstrologersPage = lazy(() => import('./AstrologersPage.jsx'));
+const BookPage = lazy(() => import('./BookPage.jsx'));
+const CartPage = lazy(() => import('./CartPage.jsx'));
+const CheckoutPage = lazy(() => import('./CheckoutPage.jsx'));
+const ConsultPage = lazy(() => import('./ConsultPage.jsx'));
+const ConsultationsPage = lazy(() => import('./ConsultationsPage.jsx'));
+const DashboardPage = lazy(() => import('./DashboardPage.jsx'));
+const HelpPage = lazy(() => import('./HelpPage.jsx'));
+const HomePage = lazy(() => import('./HomePage.jsx'));
+const HoroscopePage = lazy(() => import('./HoroscopePage.jsx'));
+const LegalPage = lazy(() => import('./LegalPage.jsx'));
+const LivePage = lazy(() => import('./LivePage.jsx'));
+const NotFoundPage = lazy(() => import('./NotFoundPage.jsx'));
+const OrdersPage = lazy(() => import('./OrdersPage.jsx'));
+const ProductPage = lazy(() => import('./ProductPage.jsx'));
+const ProfilePage = lazy(() => import('./ProfilePage.jsx'));
+const ReferPage = lazy(() => import('./ReferPage.jsx'));
+const SearchPage = lazy(() => import('./SearchPage.jsx'));
+const SessionSummaryPage = lazy(() => import('./SessionSummaryPage.jsx'));
+const ShopPage = lazy(() => import('./ShopPage.jsx'));
+const SignInPage = lazy(() => import('./SignInPage.jsx'));
+const WalletPage = lazy(() => import('./WalletPage.jsx'));
+
+export const pages = [
+  { path: "/account", Component: AccountPage },
+  { path: "/astrologers", Component: AstrologersPage },
+  { path: "/book", Component: BookPage },
+  { path: "/cart", Component: CartPage },
+  { path: "/checkout", Component: CheckoutPage },
+  { path: "/consult", Component: ConsultPage },
+  { path: "/consultations", Component: ConsultationsPage },
+  { path: "/dashboard", Component: DashboardPage },
+  { path: "/help", Component: HelpPage },
+  { path: "/", Component: HomePage },
+  { path: "/horoscope", Component: HoroscopePage },
+  { path: "/legal", Component: LegalPage },
+  { path: "/live", Component: LivePage },
+  { path: "/not-found", Component: NotFoundPage },
+  { path: "/orders", Component: OrdersPage },
+  { path: "/product", Component: ProductPage },
+  { path: "/profile", Component: ProfilePage },
+  { path: "/refer", Component: ReferPage },
+  { path: "/search", Component: SearchPage },
+  { path: "/session-summary", Component: SessionSummaryPage },
+  { path: "/shop", Component: ShopPage },
+  { path: "/sign-in", Component: SignInPage },
+  { path: "/wallet", Component: WalletPage },
+];

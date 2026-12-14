@@ -1,5 +1,40 @@
-# Astrology platform – website prototype
+# Astrology website
 
-Clickable prototype of the astrology & e-commerce website (23 pages, light theme, animated).
+React (Vite) frontend + Node.js (Express) API + MongoDB (Mongoose). Deployed on Vercel.
 
-Static site, no build step. Open `index.html` or deploy the folder to any static host (Vercel, Netlify, GitHub Pages).
+## Structure
+- `client/` React app. One page component per route in `client/src/pages/` (23 pages, converted from the design prototype).
+- `server/` Express API (`app.js`), Mongoose models (`models/`), sample data (`data/sample.js`), seed script.
+- `api/index.js` Vercel serverless entry that serves the Express API at `/api/*`.
+
+## Run locally
+```bash
+npm install
+cp .env.example .env      # add MONGODB_URI, or leave empty to use in-memory sample data
+npm run dev               # React on http://localhost:5173, API on http://localhost:4000
+```
+`npm run seed -- --reset` reloads the sample data into MongoDB. With a database connected, the API also seeds itself on first request if the database is empty.
+
+## API
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /api/health | Status and data source (`mongodb` or `memory`) |
+| GET | /api/astrologers?q=&skill=&language=&status=&sort=rating\|price\|experience | List astrologers |
+| GET | /api/astrologers/:slug | Profile with reviews |
+| GET | /api/products?category= | Shop catalogue |
+| GET | /api/products/:slug | Product |
+| GET | /api/me | Demo user |
+| GET | /api/wallet | Balance and transactions |
+| POST | /api/wallet/recharge `{amount, method, coupon}` | Demo recharge (no payment gateway yet) |
+| GET/POST | /api/bookings | Scheduled sessions |
+| GET | /api/consultations | Past chats and calls |
+| GET/POST | /api/orders | Shop orders |
+| GET | /api/referrals | Referral code and invites |
+
+## Data model (MongoDB collections)
+users, astrologers, consultations, bookings, wallettransactions, products, orders, reviews, referrals.
+
+Sign-in (phone OTP), real payments and admin roles are not built yet; the API uses one demo user.
+
+## Deploy
+Vercel builds with `npm run build` (output `dist/`). Set `MONGODB_URI` in Vercel project settings (the MongoDB Atlas integration adds it automatically).
