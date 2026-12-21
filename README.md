@@ -30,9 +30,14 @@ npm run dev               # React on http://localhost:5173, API on http://localh
 | GET | /api/consultations | Past chats and calls |
 | GET/POST | /api/orders | Shop orders |
 | GET | /api/referrals | Referral code and invites |
+| POST | /api/referrals/attribute `{code, clickedAt}` | Credit an affiliate after sign-up |
+| * | /api/affiliate/* | Affiliate dashboard and admin API, see [docs/affiliate.md](docs/affiliate.md) |
 
 ## Data model (MongoDB collections)
-users, astrologers, consultations, bookings, wallettransactions, products, orders, reviews, referrals.
+users, astrologers, consultations, bookings, wallettransactions, products, orders, reviews, referrals, plus the affiliate collections (affiliates, affiliatelinks, affiliateclicks, affiliatereferrals, commissions, withdrawals, affiliatetickets, affiliatesettings).
+
+## Affiliate dashboard
+Screens F01-F10 at `/affiliate`, admin at `/admin/affiliates`, tracked links at `/r/:code`. Demo sign-in `demo.affiliate@example.com` / `Affiliate@2026`. Set `ADMIN_KEY` (admin) and optionally `AFFILIATE_SECRET` (sign-in tokens) in the environment. Details, module links and assumptions: [docs/affiliate.md](docs/affiliate.md).
 
 Sign-in (phone OTP), real payments and admin roles are not built yet; the API uses one demo user.
 

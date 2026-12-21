@@ -1,6 +1,7 @@
 import express from 'express';
 import * as store from './store.js';
 import { dbEnvName, connect } from './db.js';
+import affiliate from './affiliate/routes.js';
 
 const app = express();
 app.use(express.json());
@@ -29,7 +30,10 @@ r.post('/bookings', h((q) => store.createBooking(q.body || {})));
 r.get('/orders', h(() => store.listOrders()));
 r.post('/orders', h((q) => store.createOrder(q.body || {})));
 r.get('/referrals', h(() => store.getReferrals()));
+// Seeker side of the affiliate loop (J7): remember who referred the signed-in user.
+r.post('/referrals/attribute', h((q) => store.attributeAffiliate(q.body || {})));
 
+app.use('/api/affiliate', affiliate);
 app.use('/api', r);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => { if (!err.status) console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : 'Server error' }); });

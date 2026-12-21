@@ -3,6 +3,7 @@ import { connect, hasDb } from './db.js';
 import * as M from './models/index.js';
 import * as S from './data/sample.js';
 import { seedDatabase } from './seedData.js';
+import * as affiliate from './affiliate/service.js';
 
 let seeded = false;
 async function db() {
@@ -69,9 +70,13 @@ export async function recharge(amount, method = 'UPI', coupon = '') {
   const bonus = Math.round(amount * ((BONUS_PCT[amount] || 0) / 100)) + (String(coupon).trim().toUpperCase() === 'FIRST50' ? 50 : 0);
   const add = amount + bonus;
   const t = { date: new Date().toISOString(), description: `Recharge ₹${amount}${bonus ? ` + ₹${bonus} bonus` : ''}`, amount: add, status: 'success', method, reference: 'TXN-' + String(Date.now()).slice(-8) };
-  if (!hasDb()) { mem.user.walletBalance += add; mem.tx.unshift({ _id: 't' + Date.now(), ...t }); return getWallet(); }
-  const m = await db(); const u = await demoUser(m);
-  await m.WalletTransaction.create({ ...t, user: u._id }); await m.User.updateOne({ _id: u._id }, { $inc: { walletBalance: add } });
+  if (!hasDb()) { mem.user.walletBalance += add; mem.tx.unshift({ _id: 't' + Date.now(), ...t }); }
+  else {
+    const m = await db(); const u = await demoUser(m);
+    await m.WalletTransaction.create({ ...t, user: u._id }); await m.User.updateOne({ _id: u._id }, { $inc: { walletBalance: add } });
+  }
+  // Affiliate commission is on the cash paid (not the bonus credit).
+  await payAffiliate('recharge', amount, t.reference);
   return getWallet();
 }
 
@@ -108,13 +113,32 @@ export async function createOrder({ items = [], address }) {
   if (!lines.length) throw Object.assign(new Error('Cart is empty'), { status: 400 });
   const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0); const shipping = subtotal >= 999 ? 0 : 49;
   const o = { number: 'OD-' + String(Date.now()).slice(-5), items: lines, subtotal, shipping, total: subtotal + shipping, status: 'placed', placedAt: new Date().toISOString(), address };
-  if (!hasDb()) { mem.orders.unshift(o); return o; }
-  const m = await db(); const u = await demoUser(m);
-  return plain(await m.Order.create({ ...o, user: u._id }));
+  let saved = o;
+  if (!hasDb()) mem.orders.unshift(o);
+  else { const m = await db(); const u = await demoUser(m); saved = plain(await m.Order.create({ ...o, user: u._id })); }
+  await payAffiliate('order', subtotal, o.number); // shipping is not commissionable
+  return saved;
 }
 
 export async function getReferrals() {
   if (!hasDb()) return { code: mem.user.referralCode, referrals: S.referrals };
   const m = await db(); const u = await demoUser(m);
   return plain({ code: u.referralCode, referrals: await m.Referral.find({ referrer: u._id }).lean() });
+}
+
+// ---------- Affiliate hooks (J7) ----------
+async function currentUserId() {
+  if (!hasDb()) return String(mem.user._id);
+  const m = await db(); const u = await demoUser(m); return String(u._id);
+}
+// A failed commission write must never fail the customer's payment.
+async function payAffiliate(kind, amount, ref) {
+  try { await affiliate.onPayment({ userId: await currentUserId(), kind, amount, ref }); } catch (e) { console.error('affiliate commission', e); }
+}
+export async function attributeAffiliate({ code, clickedAt, name }) {
+  const me = await getMe();
+  const out = await affiliate.attributeSignup({ userId: await currentUserId(), name: name || me?.name, phone: me?.phone, code, clickedAt });
+  if (out.attributed && hasDb()) { const m = await db(); await m.User.updateOne({ phone: S.demoUser.phone }, { $set: { referredBy: 'affiliate:' + String(code).toUpperCase() } }); }
+  else if (out.attributed) mem.user.referredBy = 'affiliate:' + String(code).toUpperCase();
+  return out;
 }
