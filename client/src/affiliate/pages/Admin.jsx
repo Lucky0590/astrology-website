@@ -163,7 +163,7 @@ export default function Admin() {
           <div className="page-h"><div><h1>Affiliates</h1><p>Approve partners, verify payout details, pay withdrawals and set commission rules.</p></div>
             <div className="seg" role="group" aria-label="Section">{[['affiliates', 'Affiliates'], ['links', 'Links and codes'], ['commissions', 'Commissions'], ['payouts', `Payouts · ${queue.length}`], ['rules', 'Rules'], ['outbox', 'Emails']].map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
           </div>
-          {d.modes && (d.modes.adminKey === 'demo' || d.modes.email === 'demo' || d.modes.payout === 'demo') ? <div className="banner warn"><Icon name="info" /><div><b>Demo setup.</b> {[d.modes.adminKey === 'demo' ? 'You are using the demo admin key, so PAN and bank numbers are hidden' : null, d.modes.email === 'demo' ? 'emails go to the Emails tab instead of inboxes' : null, d.modes.payout === 'demo' ? 'payouts create a dummy UTR, no money moves' : null].filter(Boolean).join('; ')}. Add the real ADMIN_KEY, email and payout details in Vercel when you have them.</div></div> : null}
+          {d.modes && (d.modes.adminKey === 'demo' || d.modes.email === 'demo' || d.modes.payout === 'demo') ? <div className="banner warn"><Icon name="info" /><div><b>Demo setup.</b> {[d.modes.adminKey === 'demo' ? 'You are using the demo admin key: you can manage sample accounts only, and the contact details, PAN, bank details and emails of real affiliates are hidden' : null, d.modes.email === 'demo' ? 'emails go to the Emails tab instead of inboxes' : null, d.modes.payout === 'demo' ? 'payouts create a dummy UTR, no money moves' : null].filter(Boolean).join('; ')}. Add the real ADMIN_KEY, email and payout details in Vercel when you have them.</div></div> : null}
           <div className="grid g4">
             <Stat icon="users" label="Affiliates" value={count(d.affiliates.length)} hint={`${d.affiliates.filter((a) => a.status === 'active').length} active`} />
             <Stat icon="shield" label="Waiting for review" value={count(kycQueue.length)} hint="Applications and payout details" />
@@ -180,11 +180,11 @@ export default function Admin() {
                   <td className="r num">{count(a.referrals)}</td><td className="r num">{count(a.conversions)}</td><td className="r num">{inr(a.balances.available)}</td>
                   <td><Badge status={a.status} /></td>
                   <td><Badge status={a.kycStatus} />{a.pan ? <div className="faint">PAN {a.pan.slice(0, 2)}•••{a.pan.slice(-3)} · {a.bank?.bankName} {a.bank?.account}</div> : null}</td>
-                  <td className="r"><div className="row" style={{ justifyContent: 'flex-end', gap: 6 }}>
+                  <td className="r">{d.modes?.adminKey === 'demo' && !a.sample ? <span className="faint">Needs the real admin key</span> : <div className="row" style={{ justifyContent: 'flex-end', gap: 6 }}>
                     {a.status === 'pending' ? <button className="btn btn-gold btn-sm" onClick={() => setAff(a, { status: 'active' }, 'Affiliate approved')}>Approve</button> : null}
                     {a.kycStatus === 'submitted' ? <><button className="btn btn-gold btn-sm" onClick={() => setAff(a, { kycStatus: 'verified' }, 'Payout details verified')}>Verify</button><button className="btn btn-sm btn-danger" onClick={() => setAff(a, { kycStatus: 'rejected', note: 'Name on bank account does not match PAN.' }, 'Payout details rejected')}>Reject</button></> : null}
                     {a.status === 'active' ? <button className="btn btn-sm btn-danger" onClick={() => setAff(a, { status: 'suspended' }, 'Affiliate suspended')}>Suspend</button> : a.status === 'suspended' ? <button className="btn btn-sm" onClick={() => setAff(a, { status: 'active' }, 'Affiliate reactivated')}>Reactivate</button> : null}
-                  </div></td>
+                  </div>}</td>
                 </tr>)}</tbody>
               </table></div>
             </div>
@@ -196,10 +196,10 @@ export default function Admin() {
                 <tbody>{d.withdrawals.map((w) => <tr key={w._id}>
                   <td>{date(w.requestedAt)}</td><td><b>{w.affiliate}</b></td><td className="r num">{inr(w.amount)}</td><td className="r num">{inr(w.tds)}</td><td className="r num"><b>{inr(w.net)}</b></td><td>{w.account}</td>
                   <td><Badge status={w.status} />{w.reference ? <div className="faint">{w.reference}{w.provider === 'demo' ? ' · demo' : ''}</div> : w.reason ? <div className="faint">{w.reason}</div> : null}</td>
-                  <td className="r"><div className="row" style={{ justifyContent: 'flex-end', gap: 6 }}>
+                  <td className="r">{d.modes?.adminKey === 'demo' && !w.sample && (w.status === 'requested' || w.status === 'approved') ? <span className="faint">Needs the real admin key</span> : <div className="row" style={{ justifyContent: 'flex-end', gap: 6 }}>
                     {w.status === 'requested' ? <><button className="btn btn-gold btn-sm" onClick={() => decide(w, 'approve')}>Approve</button><button className="btn btn-sm btn-danger" onClick={() => { setReject(w); setReason(''); }}>Reject</button></> : null}
                     {w.status === 'approved' ? <button className="btn btn-gold btn-sm" onClick={() => decide(w, 'pay')}>{d.modes?.payout === 'demo' ? 'Pay (demo transfer)' : 'Pay now'}</button> : null}
-                  </div></td>
+                  </div>}</td>
                 </tr>)}</tbody>
               </table></div> : <Empty icon="bank" title="No withdrawal requests" />}
             </div>

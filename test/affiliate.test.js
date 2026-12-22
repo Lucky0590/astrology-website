@@ -149,3 +149,28 @@ test('Dummy email: outbox, reset link only for sample accounts, reset signs in o
   const kinds = box.body.map((m) => m.template);
   for (const k of ['welcome', 'reset', 'password_changed', 'withdrawal_requested', 'withdrawal_approved', 'withdrawal_paid']) assert.ok(kinds.includes(k), k);
 });
+
+test('Demo admin key cannot read or change real accounts', async () => {
+  const ov = await call('/affiliate/admin/overview', { admin: ADMIN });
+  const real = ov.body.affiliates.find((a) => a.name === 'Real Person');
+  assert.match(real.email, /^r•••@gmail\.test$/, 'real email hidden');
+  assert.equal((await call(`/affiliate/admin/affiliates/${real._id}`, { method: 'PATCH', admin: ADMIN, body: { status: 'suspended' } })).status, 403);
+  assert.equal((await call('/affiliate/admin/rules', { method: 'PUT', admin: ADMIN, body: { rechargePct: 11 } })).status, 403, 'rules locked once real affiliates exist');
+  assert.equal((await call('/affiliate/admin/commissions/reverse', { method: 'POST', admin: ADMIN, body: { sourceRef: 'x' } })).status, 403);
+  const links = await call('/affiliate/admin/links', { admin: ADMIN });
+  const rl = links.body.find((l) => l.affiliate === 'Real Person');
+  assert.equal((await call(`/affiliate/admin/links/${rl._id}`, { method: 'PATCH', admin: ADMIN, body: { archived: true } })).status, 403);
+  const box = await call('/affiliate/admin/outbox', { admin: ADMIN });
+  const resetToReal = box.body.filter((m) => m.template === 'reset' && !m.to.endsWith('@example.com'));
+  assert.ok(resetToReal.length >= 1);
+  for (const m of resetToReal) { assert.doesNotMatch(m.body, /token=/, 'reset link hidden'); assert.doesNotMatch(m.to, /real\.person/); }
+  assert.ok(box.body.some((m) => m.template === 'reset' && m.to === 'demo.affiliate@example.com' && /token=/.test(m.body)), 'sample account emails stay readable');
+  // The real key sees and manages everything.
+  process.env.ADMIN_KEY = 'real-key-123';
+  try {
+    assert.equal((await call('/affiliate/admin/overview', { admin: ADMIN })).status, 401, 'demo key stops working once a real key is set');
+    const full = await call('/affiliate/admin/outbox', { admin: 'real-key-123' });
+    assert.ok(full.body.some((m) => m.to === 'real.person@gmail.test' && /token=/.test(m.body)));
+    assert.equal((await call(`/affiliate/admin/affiliates/${real._id}`, { method: 'PATCH', admin: 'real-key-123', body: { status: 'active' } })).status, 200);
+  } finally { delete process.env.ADMIN_KEY; }
+});

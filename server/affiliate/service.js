@@ -488,6 +488,14 @@ export function checkAdmin(key) {
 }
 // With the public demo key, PAN and bank numbers are hidden so the known key cannot expose real records.
 const hidePan = (pan) => (pan ? pan.slice(0, 2) + '•••••' + pan.slice(-1) : '');
+// The demo key may only read and change sample accounts (emails on example.com).
+const isSample = (email) => /@example\.com$/i.test(String(email || ''));
+const hideEmail = (e) => { const [u, d] = String(e || '').split('@'); return d ? u.slice(0, 1) + '•••@' + d : ''; };
+async function guardDemo(mode, affiliateId) {
+  if (mode !== 'demo') return;
+  const a = affiliateId && (await Affiliates().findOne({ _id: affiliateId }));
+  if (a && !isSample(a.email)) throw err(403, 'The demo admin key can only change sample accounts. Set the real ADMIN_KEY to manage real affiliates.');
+}
 export async function adminOverview(keyMode = 'live') {
   await ready();
   const affs = await Affiliates().find({}, { sort: { joinedAt: -1 } });
@@ -495,15 +503,18 @@ export async function adminOverview(keyMode = 'live') {
   for (const a of affs) {
     const [bal, refs] = await Promise.all([balances(a._id), Referrals().find({ affiliateId: a._id })]);
     const pub = publicAffiliate(a);
+    if (keyMode === 'demo' && !isSample(pub.email)) pub.email = hideEmail(pub.email);
     if (keyMode === 'demo') { pub.pan = hidePan(pub.pan); if (pub.bank) pub.bank = { bankName: pub.bank.bankName, account: pub.bank.account, ifsc: pub.bank.ifsc ? pub.bank.ifsc.slice(0, 4) + '•••••••' : undefined }; }
     rows.push({ ...pub, balances: bal, referrals: refs.length, conversions: refs.filter((r) => r.status === 'converted').length });
   }
   const ws = await Withdrawals().find({}, { sort: { requestedAt: -1 } });
   const names = Object.fromEntries(affs.map((a) => [a._id, a.name]));
-  return { affiliates: rows, withdrawals: ws.map((w) => ({ ...w, affiliate: names[w.affiliateId] || '—' })), rules: await getRules(), modes: { email: emailMode(), payout: payoutMode(), adminKey: adminKeyMode() } };
+  const sample = Object.fromEntries(affs.map((a) => [a._id, isSample(a.email)]));
+  return { affiliates: rows.map((a) => ({ ...a, sample: sample[a._id] })), withdrawals: ws.map((w) => ({ ...w, affiliate: names[w.affiliateId] || '—', sample: sample[w.affiliateId] })), rules: await getRules(), modes: { email: emailMode(), payout: payoutMode(), adminKey: adminKeyMode() } };
 }
-export async function adminUpdateAffiliate(id, body = {}) {
+export async function adminUpdateAffiliate(id, body = {}, mode = 'live') {
   await ready();
+  await guardDemo(mode, id);
   const patch = {};
   if (['pending', 'active', 'suspended', 'rejected'].includes(body.status)) patch.status = body.status;
   if (['not_submitted', 'submitted', 'verified', 'rejected'].includes(body.kycStatus)) patch.kycStatus = body.kycStatus;
@@ -513,7 +524,8 @@ export async function adminUpdateAffiliate(id, body = {}) {
   if (a && patch.kycStatus === 'rejected') await sendEmail(a.email, 'payout_details_rejected', { name: a.name.split(' ')[0], note: a.note || 'details did not match' });
   return a;
 }
-export async function adminSetRules(body = {}) {
+export async function adminSetRules(body = {}, mode = 'live') {
+  if (mode === 'demo' && (await Affiliates().find({})).some((a) => !isSample(a.email))) throw err(403, 'Real affiliates exist, so commission rules can only be changed with the real ADMIN_KEY.');
   const cur = await getRules(), next = { ...cur };
   const num = (k, lo, hi) => { if (k in body) { const v = Number(body[k]); if (!Number.isFinite(v) || v < lo || v > hi) throw err(400, `${k} must be between ${lo} and ${hi}`); next[k] = v; } };
   num('rechargePct', 0, 50); num('orderPct', 0, 50); num('firstRechargeBonus', 0, 5000); num('firstRechargeMin', 0, 50000);
@@ -524,10 +536,11 @@ export async function adminSetRules(body = {}) {
   if (s) await Settings().update(s._id, { value: next }); else await Settings().insert({ key: 'rules', value: next });
   return next;
 }
-export async function adminDecideWithdrawal(id, { action, reason, reference } = {}) {
+export async function adminDecideWithdrawal(id, { action, reason, reference } = {}, mode = 'live') {
   await ready();
   const w = await Withdrawals().findOne({ _id: id });
   if (!w) return null;
+  await guardDemo(mode, w.affiliateId);
   const flow = { approve: ['requested', 'approved'], reject: ['requested', 'rejected'], pay: ['approved', 'paid'] };
   const step = flow[action];
   if (!step) throw err(400, 'Action must be approve, reject or pay');
@@ -543,7 +556,13 @@ export async function adminDecideWithdrawal(id, { action, reason, reference } = 
   if (a) await sendEmail(a.email, 'withdrawal_' + step[1], out);
   return out;
 }
-export async function adminOutbox() { await ready(); return (await col('AffiliateOutbox').find({}, { sort: { at: -1 } })).slice(0, 100); }
+export async function adminOutbox(mode = 'live') {
+  await ready();
+  const rows = (await col('AffiliateOutbox').find({}, { sort: { at: -1 } })).slice(0, 100);
+  if (mode !== 'demo') return rows;
+  // With the demo key, emails to real people are listed without their content (reset links included).
+  return rows.map((m) => (isSample(m.to) ? m : { ...m, to: hideEmail(m.to), body: 'Hidden with the demo admin key. Set the real ADMIN_KEY to read emails sent to real affiliates.' }));
+}
 
 // Admin: referral links and codes across affiliates (SOW D step 17).
 export async function adminLinks() {
@@ -552,8 +571,11 @@ export async function adminLinks() {
   const names = Object.fromEntries(affs.map((a) => [a._id, a]));
   return links.map((l) => ({ ...l, affiliate: names[l.affiliateId]?.name || '—', main: names[l.affiliateId]?.code === l.slug, clicks: clicks.filter((c) => c.linkId === l._id).length, signups: refs.filter((r) => r.linkId === l._id).length, conversions: refs.filter((r) => r.linkId === l._id && r.status === 'converted').length }));
 }
-export async function adminUpdateLink(id, { archived } = {}) {
+export async function adminUpdateLink(id, { archived } = {}, mode = 'live') {
   await ready();
+  const l = await Links().findOne({ _id: id });
+  if (!l) return null;
+  await guardDemo(mode, l.affiliateId);
   if (typeof archived !== 'boolean') throw err(400, 'archived must be true or false');
   return Links().update(id, { archived });
 }
@@ -566,10 +588,11 @@ export async function adminCommissions({ status } = {}) {
   let rows = await Commissions().find(status ? { status } : {}, { sort: { at: -1 } });
   return rows.slice(0, 300).map((c) => ({ ...c, affiliate: names[c.affiliateId] || '—', referral: rn[c.referralId] || '—' }));
 }
-export async function adminReverseCommission(id, { note } = {}) {
+export async function adminReverseCommission(id, { note } = {}, mode = 'live') {
   await ready();
   const c = await Commissions().findOne({ _id: id });
   if (!c) return null;
+  await guardDemo(mode, c.affiliateId);
   if (c.status === 'reversed') throw err(400, 'Already reversed');
   if (!String(note || '').trim()) throw err(400, 'Give a reason for reversing');
   // Available commission may already be withdrawn; reversing it can take the balance below zero, which later commission offsets.
@@ -579,5 +602,5 @@ export async function adminReverseCommission(id, { note } = {}) {
 export async function adminPayoutExport(keyMode = 'live') {
   await ready();
   const affs = Object.fromEntries((await Affiliates().find({})).map((a) => [a._id, a]));
-  return (await Withdrawals().find({}, { sort: { requestedAt: -1 } })).map((w) => ({ ...w, affiliate: affs[w.affiliateId]?.name || '—', email: affs[w.affiliateId]?.email || '', pan: keyMode === 'demo' ? hidePan(affs[w.affiliateId]?.pan) : affs[w.affiliateId]?.pan || '' }));
+  return (await Withdrawals().find({}, { sort: { requestedAt: -1 } })).map((w) => ({ ...w, affiliate: affs[w.affiliateId]?.name || '—', email: keyMode === 'demo' && !isSample(affs[w.affiliateId]?.email) ? hideEmail(affs[w.affiliateId]?.email) : affs[w.affiliateId]?.email || '', pan: keyMode === 'demo' ? hidePan(affs[w.affiliateId]?.pan) : affs[w.affiliateId]?.pan || '' }));
 }

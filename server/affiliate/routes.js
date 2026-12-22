@@ -37,15 +37,15 @@ r.post('/tickets', auth((a, q) => A.createTicket(a, q.body)));
 
 // Super admin (AFF-07, ADM-09).
 r.get('/admin/overview', admin((q, mode) => A.adminOverview(mode)));
-r.patch('/admin/affiliates/:id', admin((q) => A.adminUpdateAffiliate(q.params.id, q.body)));
-r.put('/admin/rules', admin((q) => A.adminSetRules(q.body)));
-r.post('/admin/withdrawals/:id', admin((q) => A.adminDecideWithdrawal(q.params.id, q.body)));
+r.patch('/admin/affiliates/:id', admin((q, m) => A.adminUpdateAffiliate(q.params.id, q.body, m)));
+r.put('/admin/rules', admin((q, m) => A.adminSetRules(q.body, m)));
+r.post('/admin/withdrawals/:id', admin((q, m) => A.adminDecideWithdrawal(q.params.id, q.body, m)));
 r.get('/admin/links', admin(() => A.adminLinks()));
-r.patch('/admin/links/:id', admin((q) => A.adminUpdateLink(q.params.id, q.body)));
+r.patch('/admin/links/:id', admin((q, m) => A.adminUpdateLink(q.params.id, q.body, m)));
 r.get('/admin/commissions', admin((q) => A.adminCommissions(q.query)));
-r.post('/admin/commissions/:id/reverse', admin((q) => A.adminReverseCommission(q.params.id, q.body)));
+r.post('/admin/commissions/:id/reverse', admin((q, m) => A.adminReverseCommission(q.params.id, q.body, m)));
 r.get('/admin/payouts', admin((q, mode) => A.adminPayoutExport(mode)));
-r.get('/admin/outbox', admin(() => A.adminOutbox()));
-r.post('/admin/commissions/reverse', admin((q) => A.reverseForSource(String(q.body?.sourceRef || ''), q.body?.note)));
+r.get('/admin/outbox', admin((q, m) => A.adminOutbox(m)));
+r.post('/admin/commissions/reverse', admin((q, m) => { if (m === 'demo') throw Object.assign(new Error('Bulk reversal needs the real ADMIN_KEY'), { status: 403 }); return A.reverseForSource(String(q.body?.sourceRef || ''), q.body?.note); }));
 
 export default r;
