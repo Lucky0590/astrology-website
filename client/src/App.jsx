@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { pages } from './pages/index.js';
+import { affiliateRoutes } from './affiliate/routes.js';
 const NotFound = pages.find((p) => p.path === '/not-found').Component;
 
 const TITLES = {
@@ -15,7 +16,8 @@ const TITLES = {
 function ScrollAndTitle() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
-    document.title = (TITLES[pathname] || 'Page not found') + ' · [Brand name]';
+    const aff = affiliateRoutes.find((r) => r.path === pathname || (r.path.startsWith('/r/') && pathname.startsWith('/r/')));
+    document.title = (TITLES[pathname] || aff?.title || 'Page not found') + ' · [Brand name]';
     if (hash) {
       const el = document.getElementById(hash.slice(1));
       if (el) { el.scrollIntoView(); return; }
@@ -32,6 +34,9 @@ export default function App() {
       <Suspense fallback={<div style={{ minHeight: '100vh', background: '#FFF8EA' }} />}>
       <Routes>
         {pages.map(({ path, Component }) => (
+          <Route key={path} path={path} element={<Component />} />
+        ))}
+        {affiliateRoutes.map(({ path, Component }) => (
           <Route key={path} path={path} element={<Component />} />
         ))}
         <Route path="*" element={<NotFound />} />
