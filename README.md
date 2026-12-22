@@ -38,7 +38,7 @@ npm test                  # affiliate API tests (in-memory data)
 users, astrologers, consultations, bookings, wallettransactions, products, orders, reviews, referrals, plus the affiliate collections (affiliates, affiliatelinks, affiliateclicks, affiliatereferrals, commissions, withdrawals, affiliatetickets, affiliatesettings).
 
 ## Affiliate dashboard
-Screens F01-F10 at `/affiliate`, admin at `/admin/affiliates`, tracked links at `/r/:code`. Demo sign-in `demo.affiliate@example.com` / `Affiliate@2026`. Set `ADMIN_KEY` (admin) and optionally `AFFILIATE_SECRET` (sign-in tokens) in the environment. Details, module links and assumptions: [docs/affiliate.md](docs/affiliate.md).
+Screens F01-F10 at `/affiliate`, admin at `/admin/affiliates`, tracked links at `/r/:code`. Demo sign-in `demo.affiliate@example.com` / `Affiliate@2026`. Admin key, email and payouts run in demo mode until `ADMIN_KEY`, `EMAIL_PROVIDER` and `PAYOUT_PROVIDER` are set; `AFFILIATE_SECRET` is optional. Details, module links and assumptions: [docs/affiliate.md](docs/affiliate.md).
 
 Sign-in (phone OTP), real payments and admin roles are not built yet; the API uses one demo user.
 

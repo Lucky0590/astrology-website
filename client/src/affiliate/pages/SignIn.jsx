@@ -35,7 +35,7 @@ export default function SignIn() {
     e.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) { setErrors({ email: 'Enter the email you signed up with' }); return; }
     setBusy(true);
-    try { const r = await affApi('/auth/forgot', { method: 'POST', body: { email: f.email } }); setMsg({ t: 'ok', m: r.message }); }
+    try { const r = await affApi('/auth/forgot', { method: 'POST', body: { email: f.email, origin: window.location.origin } }); setMsg({ t: 'ok', m: r.message, demoLink: r.demoLink, demo: r.emailMode === 'demo' }); }
     catch (err) { setMsg({ t: 'err', m: err.message }); }
     finally { setBusy(false); }
   };
@@ -48,7 +48,9 @@ export default function SignIn() {
         <div className="card auth-card">
           <h1 style={{ fontSize: 28 }}>{mode === 'in' ? 'Affiliate sign in' : 'Reset your password'}</h1>
           <p className="muted" style={{ margin: '6px 0 18px' }}>{mode === 'in' ? 'Track your links, referrals and payouts.' : 'We will email you a link to set a new password.'}</p>
-          {msg ? <div className={'banner ' + msg.t} role={msg.t === 'err' ? 'alert' : 'status'} style={{ marginBottom: 14 }}><Icon name={msg.t === 'ok' ? 'check' : 'alert'} />{msg.m}</div> : null}
+          {msg ? <div className={'banner ' + msg.t} role={msg.t === 'err' ? 'alert' : 'status'} style={{ marginBottom: 14 }}><Icon name={msg.t === 'ok' ? 'check' : 'alert'} /><div>{msg.m}
+            {msg.demoLink ? <div style={{ marginTop: 6 }}><b>Demo:</b> no email service is connected yet, so here is the link the email would contain. <a href={msg.demoLink.replace(window.location.origin, '')}>Open reset link</a></div>
+              : msg.demo ? <div className="faint" style={{ marginTop: 6 }}>Demo: no email service is connected yet. For sample accounts the link shows here; real accounts get it by email once the service is set up.</div> : null}</div></div> : null}
           <form className="stack" onSubmit={mode === 'in' ? signIn : forgot} noValidate>
             <Field id="si-email" label="Email" error={errors.email}><input className="input" type="email" autoComplete="email" value={f.email} onChange={set('email')} /></Field>
             {mode === 'in' ? <>

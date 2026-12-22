@@ -75,7 +75,7 @@ function Body() {
         <thead><tr><th>Requested</th><th className="r">Amount</th><th className="r">TDS</th><th className="r">You get</th><th>To</th><th>Status</th><th>Reference or reason</th></tr></thead>
         <tbody>{data.rows.map((w) => <tr key={w._id}>
           <td>{date(w.requestedAt)}</td><td className="r num">{inr(w.amount)}</td><td className="r num">−{inr(w.tds)}</td><td className="r num"><b>{inr(w.net)}</b></td><td>{w.account}</td><td><Badge status={w.status} /></td>
-          <td className="faint">{w.status === 'paid' ? 'UTR ' + (w.reference || '').replace(/^UTR/, '') : w.status === 'rejected' ? w.reason : w.status === 'approved' ? 'Payment in progress' : 'Waiting for approval'}</td>
+          <td className="faint">{w.status === 'paid' ? (String(w.reference).startsWith('DEMO') ? 'Demo transfer · ' + w.reference : 'UTR ' + (w.reference || '').replace(/^UTR/, '')) : w.status === 'rejected' ? w.reason : w.status === 'approved' ? 'Payment in progress' : 'Waiting for approval'}</td>
         </tr>)}</tbody>
       </table></div> : <Empty icon="bank" title="No withdrawals yet">Your payouts will be listed here.</Empty>}
     </div>

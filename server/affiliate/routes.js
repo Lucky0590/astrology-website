@@ -8,13 +8,14 @@ const send = (res, d) => (d == null ? res.status(404).json({ error: 'Not found' 
 const fail = (res, e) => { if (!e.status) console.error(e); res.status(e.status || 500).json({ error: e.status ? e.message : 'Server error', fields: e.fields }); };
 const open = (fn) => async (req, res) => { try { send(res, await fn(req)); } catch (e) { fail(res, e); } };
 const auth = (fn) => async (req, res) => { try { const a = await A.authAffiliate(req.get('authorization')); send(res, await fn(a, req)); } catch (e) { fail(res, e); } };
-const admin = (fn) => async (req, res) => { try { A.checkAdmin(req.get('x-admin-key')); send(res, await fn(req)); } catch (e) { fail(res, e); } };
+const admin = (fn) => async (req, res) => { try { const mode = A.checkAdmin(req.get('x-admin-key')); send(res, await fn(req, mode)); } catch (e) { fail(res, e); } };
 
 // Public: programme facts for the landing page (F01), sign-up and sign-in (F02), link tracking.
 r.get('/programme', open(async () => { const x = await A.getRules(); return { rechargePct: x.rechargePct, orderPct: x.orderPct, firstRechargeBonus: x.firstRechargeBonus, firstRechargeMin: x.firstRechargeMin, windowMonths: x.windowMonths, cookieDays: x.cookieDays, holdDays: x.holdDays, minWithdrawal: x.minWithdrawal, tiers: x.tiers, autoApprove: x.autoApprove }; }));
 r.post('/auth/register', open((q) => A.register(q.body)));
 r.post('/auth/login', open((q) => A.login(q.body)));
-r.post('/auth/forgot', open(() => A.forgot()));
+r.post('/auth/forgot', open((q) => A.forgot(q.body)));
+r.post('/auth/reset', open((q) => A.resetPassword(q.body)));
 r.post('/track/click', open((q) => A.trackClick(q.body)));
 
 // Signed-in affiliate (F03-F10).
@@ -35,7 +36,7 @@ r.get('/tickets', auth((a) => A.listTickets(a)));
 r.post('/tickets', auth((a, q) => A.createTicket(a, q.body)));
 
 // Super admin (AFF-07, ADM-09).
-r.get('/admin/overview', admin(() => A.adminOverview()));
+r.get('/admin/overview', admin((q, mode) => A.adminOverview(mode)));
 r.patch('/admin/affiliates/:id', admin((q) => A.adminUpdateAffiliate(q.params.id, q.body)));
 r.put('/admin/rules', admin((q) => A.adminSetRules(q.body)));
 r.post('/admin/withdrawals/:id', admin((q) => A.adminDecideWithdrawal(q.params.id, q.body)));
@@ -43,7 +44,8 @@ r.get('/admin/links', admin(() => A.adminLinks()));
 r.patch('/admin/links/:id', admin((q) => A.adminUpdateLink(q.params.id, q.body)));
 r.get('/admin/commissions', admin((q) => A.adminCommissions(q.query)));
 r.post('/admin/commissions/:id/reverse', admin((q) => A.adminReverseCommission(q.params.id, q.body)));
-r.get('/admin/payouts', admin(() => A.adminPayoutExport()));
+r.get('/admin/payouts', admin((q, mode) => A.adminPayoutExport(mode)));
+r.get('/admin/outbox', admin(() => A.adminOutbox()));
 r.post('/admin/commissions/reverse', admin((q) => A.reverseForSource(String(q.body?.sourceRef || ''), q.body?.note)));
 
 export default r;

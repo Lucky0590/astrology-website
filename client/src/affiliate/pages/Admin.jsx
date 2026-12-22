@@ -102,6 +102,26 @@ function AdminCommissions({ adminKey }) {
   );
 }
 
+function AdminOutbox({ adminKey }) {
+  const { loading, error, data, reload } = useLoad(() => affApi('/admin/outbox', { admin: adminKey }), [adminKey]);
+  const [open, setOpen] = useState(null);
+  if (loading && !data) return <PageSkeleton tiles={0} />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  return (
+    <div className="card">
+      <div className="card-h"><h2>Emails sent</h2><span className="faint">Demo outbox: no email service is connected yet, so emails are kept here</span></div>
+      {data.length ? <div className="stack" style={{ gap: 8 }}>{data.map((m) => (
+        <div key={m._id} style={{ border: '1px solid var(--line2)', borderRadius: 12, padding: '10px 14px' }}>
+          <button className="row" style={{ width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left' }} onClick={() => setOpen(open === m._id ? null : m._id)} aria-expanded={open === m._id}>
+            <span style={{ flex: 1 }}><b>{m.subject}</b><span className="faint" style={{ display: 'block' }}>To {m.to} · {date(m.at)}</span></span><span className="badge b-mute">{m.template.replace(/_/g, ' ')}</span>
+          </button>
+          {open === m._id ? <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: '10px 0 0', color: 'var(--muted2)' }}>{m.body}</pre> : null}
+        </div>
+      ))}</div> : <Empty icon="info" title="No emails yet">Welcome, reset and payout emails appear here.</Empty>}
+    </div>
+  );
+}
+
 export default function Admin() {
   const toast = useToast();
   const [key, setKey] = useState(() => { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } });
@@ -134,15 +154,16 @@ export default function Admin() {
         {!key ? (
           <form className="card auth-card stack" onSubmit={(e) => { e.preventDefault(); try { sessionStorage.setItem(KEY, input); } catch (x) { /* ignore */ } setKey(input); }}>
             <h1 style={{ fontSize: 26 }}>Affiliate admin</h1>
-            <p className="muted">Enter the admin key set in the server's ADMIN_KEY setting. On the demo without a database the key is <b>demo-admin</b>.</p>
+            <p className="muted">Enter the admin key set in the server's ADMIN_KEY setting. Until a real key is set, the demo key is <b>demo-admin</b> (PAN and bank numbers stay hidden with it).</p>
             {state.error ? <div className="banner err" role="alert">{state.error.message}</div> : null}
             <Field id="ad-key" label="Admin key"><input className="input" type="password" value={input} onChange={(e) => setInput(e.target.value)} autoComplete="off" /></Field>
             <button className="btn btn-gold">Open admin</button>
           </form>
         ) : state.error ? <ErrorState error={state.error} onRetry={load} /> : !d ? <PageSkeleton /> : <>
           <div className="page-h"><div><h1>Affiliates</h1><p>Approve partners, verify payout details, pay withdrawals and set commission rules.</p></div>
-            <div className="seg" role="group" aria-label="Section">{[['affiliates', 'Affiliates'], ['links', 'Links and codes'], ['commissions', 'Commissions'], ['payouts', `Payouts · ${queue.length}`], ['rules', 'Rules']].map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+            <div className="seg" role="group" aria-label="Section">{[['affiliates', 'Affiliates'], ['links', 'Links and codes'], ['commissions', 'Commissions'], ['payouts', `Payouts · ${queue.length}`], ['rules', 'Rules'], ['outbox', 'Emails']].map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
           </div>
+          {d.modes && (d.modes.adminKey === 'demo' || d.modes.email === 'demo' || d.modes.payout === 'demo') ? <div className="banner warn"><Icon name="info" /><div><b>Demo setup.</b> {[d.modes.adminKey === 'demo' ? 'You are using the demo admin key, so PAN and bank numbers are hidden' : null, d.modes.email === 'demo' ? 'emails go to the Emails tab instead of inboxes' : null, d.modes.payout === 'demo' ? 'payouts create a dummy UTR, no money moves' : null].filter(Boolean).join('; ')}. Add the real ADMIN_KEY, email and payout details in Vercel when you have them.</div></div> : null}
           <div className="grid g4">
             <Stat icon="users" label="Affiliates" value={count(d.affiliates.length)} hint={`${d.affiliates.filter((a) => a.status === 'active').length} active`} />
             <Stat icon="shield" label="Waiting for review" value={count(kycQueue.length)} hint="Applications and payout details" />
@@ -167,17 +188,17 @@ export default function Admin() {
                 </tr>)}</tbody>
               </table></div>
             </div>
-          ) : tab === 'links' ? <AdminLinks adminKey={key} /> : tab === 'commissions' ? <AdminCommissions adminKey={key} /> : tab === 'payouts' ? (
+          ) : tab === 'outbox' ? <AdminOutbox adminKey={key} /> : tab === 'links' ? <AdminLinks adminKey={key} /> : tab === 'commissions' ? <AdminCommissions adminKey={key} /> : tab === 'payouts' ? (
             <div className="card">
               <div className="card-h"><h2>Withdrawals and payouts</h2><button className="btn btn-sm" onClick={async () => { try { const rows = await affApi('/admin/payouts', { admin: key }); download('affiliate-payouts-tds.csv', toCsv(rows, [[(w) => date(w.requestedAt), 'Requested'], ['affiliate', 'Affiliate'], ['email', 'Email'], ['pan', 'PAN'], ['amount', 'Gross (INR)'], ['tds', 'TDS (INR)'], ['net', 'Net paid (INR)'], ['status', 'Status'], ['reference', 'UTR'], [(w) => (w.decidedAt ? date(w.decidedAt) : ''), 'Decided'], ['reason', 'Reason']])); } catch (e) { toast(e.message); } }}><Icon name="download" size={16} />Export with TDS (CSV)</button></div>
               {d.withdrawals.length ? <div className="table-wrap"><table>
                 <thead><tr><th>Requested</th><th>Affiliate</th><th className="r">Amount</th><th className="r">TDS</th><th className="r">Net</th><th>To</th><th>Status</th><th className="r">Actions</th></tr></thead>
                 <tbody>{d.withdrawals.map((w) => <tr key={w._id}>
                   <td>{date(w.requestedAt)}</td><td><b>{w.affiliate}</b></td><td className="r num">{inr(w.amount)}</td><td className="r num">{inr(w.tds)}</td><td className="r num"><b>{inr(w.net)}</b></td><td>{w.account}</td>
-                  <td><Badge status={w.status} />{w.reference ? <div className="faint">{w.reference}</div> : w.reason ? <div className="faint">{w.reason}</div> : null}</td>
+                  <td><Badge status={w.status} />{w.reference ? <div className="faint">{w.reference}{w.provider === 'demo' ? ' · demo' : ''}</div> : w.reason ? <div className="faint">{w.reason}</div> : null}</td>
                   <td className="r"><div className="row" style={{ justifyContent: 'flex-end', gap: 6 }}>
                     {w.status === 'requested' ? <><button className="btn btn-gold btn-sm" onClick={() => decide(w, 'approve')}>Approve</button><button className="btn btn-sm btn-danger" onClick={() => { setReject(w); setReason(''); }}>Reject</button></> : null}
-                    {w.status === 'approved' ? <button className="btn btn-gold btn-sm" onClick={() => decide(w, 'pay')}>Mark paid</button> : null}
+                    {w.status === 'approved' ? <button className="btn btn-gold btn-sm" onClick={() => decide(w, 'pay')}>{d.modes?.payout === 'demo' ? 'Pay (demo transfer)' : 'Pay now'}</button> : null}
                   </div></td>
                 </tr>)}</tbody>
               </table></div> : <Empty icon="bank" title="No withdrawal requests" />}

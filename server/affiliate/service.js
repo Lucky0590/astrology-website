@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { col } from './repo.js';
 import { dbEnvName, hasDb } from '../db.js';
 import { seedAffiliates } from './seed.js';
+import { adminKeyMode, emailMode, payoutMode, sendEmail, sendPayout } from './providers.js';
 
 const DAY = 864e5;
 const err = (status, message) => Object.assign(new Error(message), { status });
@@ -132,6 +133,7 @@ export async function register(body = {}) {
     kycStatus: 'not_submitted', bank: {}, joinedAt: now(),
   });
   await Links().insert({ affiliateId: a._id, slug: code, name: 'Main link', target: '/', archived: false, createdAt: now() });
+  await sendEmail(a.email, 'welcome', { name: a.name.split(' ')[0], code, link: (body.origin || '') + '/r/' + code });
   return { token: signToken(a._id), affiliate: publicAffiliate(a) };
 }
 
@@ -160,11 +162,40 @@ export async function changePassword(a, { current, next } = {}) {
   if (Object.keys(fields).length) throw Object.assign(err(400, 'Please fix the highlighted fields'), { fields });
   const changed = new Date(Date.now() - 1);
   await Affiliates().update(a._id, { passwordHash: hashPassword(n), passwordChangedAt: changed });
+  await sendEmail(a.email, 'password_changed', { name: a.name.split(' ')[0] });
   return { ok: true, token: signToken(a._id) };
 }
 
-// No email vendor yet (Q12): always answer the same way so emails cannot be probed.
-export async function forgot() { return { ok: true, message: 'If that email is registered, a reset link is on its way.' }; }
+// Reset tokens are signed, expire in 1 hour and stop working once the password changes.
+function resetSig(a, exp) { return crypto.createHmac('sha256', secret()).update(['reset', a._id, exp, a.passwordHash].join('|')).digest('base64url'); }
+export async function forgot({ email, origin } = {}) {
+  await ready();
+  const out = { ok: true, message: 'If that email is registered, a reset link is on its way.', emailMode: emailMode() };
+  const a = await Affiliates().findOne({ email: String(email || '').trim().toLowerCase() });
+  if (a) {
+    const exp = Date.now() + 3600e3;
+    const token = b64(JSON.stringify({ sub: a._id, exp })) + '.' + resetSig(a, exp);
+    const link = (origin || '') + '/affiliate/reset?token=' + encodeURIComponent(token);
+    await sendEmail(a.email, 'reset', { link });
+    // Demo mode only (no email vendor yet), and only for sample accounts on example.com,
+    // so the on-screen link can never be used to take over a real person's account.
+    if (emailMode() === 'demo' && /@example\.com$/.test(a.email)) out.demoLink = link;
+  }
+  return out;
+}
+export async function resetPassword({ token, password } = {}) {
+  await ready();
+  const [body, sig] = String(token || '').split('.');
+  let p = null; try { p = JSON.parse(Buffer.from(body, 'base64url').toString()); } catch (e) { /* bad token */ }
+  const a = p && (await Affiliates().findOne({ _id: p.sub }));
+  const want = a && resetSig(a, p.exp);
+  if (!a || p.exp < Date.now() || !sig || sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) throw err(400, 'This reset link has expired or was already used. Ask for a new one.');
+  const n = String(password || '');
+  if (n.length < 8 || !/\d/.test(n) || !/[A-Za-z]/.test(n)) throw Object.assign(err(400, 'Please fix the highlighted fields'), { fields: { password: 'Use at least 8 characters with a letter and a number' } });
+  await Affiliates().update(a._id, { passwordHash: hashPassword(n), passwordChangedAt: new Date(Date.now() - 1) });
+  await sendEmail(a.email, 'password_changed', { name: a.name.split(' ')[0] });
+  return { ok: true, token: signToken(a._id) };
+}
 
 // ---------- Tracking (AFF-02, AFF-03, J7) ----------
 const SAFE_TARGET = /^\/(?!\/)[\w\-/?=&#.%]*$/;
@@ -406,7 +437,9 @@ export async function requestWithdrawal(a, { amount } = {}) {
   const open = (await Withdrawals().find({ affiliateId: a._id })).some((w) => w.status === 'requested' || w.status === 'approved');
   if (open) throw err(400, 'You already have a withdrawal in process. Wait for it to be paid first.');
   const tds = money((amt * rules.tdsPct) / 100);
-  return Withdrawals().insert({ affiliateId: a._id, amount: amt, tds, net: money(amt - tds), account: (a.bank.bankName || 'Bank') + ' •••• ' + a.bank.account.slice(-4), status: 'requested', requestedAt: now() });
+  const w = await Withdrawals().insert({ affiliateId: a._id, amount: amt, tds, net: money(amt - tds), account: (a.bank.bankName || 'Bank') + ' •••• ' + a.bank.account.slice(-4), status: 'requested', requestedAt: now() });
+  await sendEmail(a.email, 'withdrawal_requested', w);
+  return w;
 }
 
 // ---------- Profile, bank and payout details (F09, AFF-01) ----------
@@ -447,22 +480,27 @@ export async function createTicket(a, body = {}) {
 
 // ---------- Admin (AFF-07, ADM-09, screens D19, D20, D40-D42) ----------
 export function checkAdmin(key) {
-  const want = process.env.ADMIN_KEY || (hasDb() ? null : 'demo-admin');
-  if (!want) throw err(503, 'Admin is switched off. Set ADMIN_KEY in the server environment to enable it.');
+  // Demo key until the real ADMIN_KEY is set in the server environment (user decision 2026-12-22).
+  const want = process.env.ADMIN_KEY || 'demo-admin';
   const a = Buffer.from(String(key || '')), b = Buffer.from(want);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw err(401, 'Admin key is incorrect');
+  return adminKeyMode();
 }
-export async function adminOverview() {
+// With the public demo key, PAN and bank numbers are hidden so the known key cannot expose real records.
+const hidePan = (pan) => (pan ? pan.slice(0, 2) + '•••••' + pan.slice(-1) : '');
+export async function adminOverview(keyMode = 'live') {
   await ready();
   const affs = await Affiliates().find({}, { sort: { joinedAt: -1 } });
   const rows = [];
   for (const a of affs) {
     const [bal, refs] = await Promise.all([balances(a._id), Referrals().find({ affiliateId: a._id })]);
-    rows.push({ ...publicAffiliate(a), balances: bal, referrals: refs.length, conversions: refs.filter((r) => r.status === 'converted').length });
+    const pub = publicAffiliate(a);
+    if (keyMode === 'demo') { pub.pan = hidePan(pub.pan); if (pub.bank) pub.bank = { bankName: pub.bank.bankName, account: pub.bank.account, ifsc: pub.bank.ifsc ? pub.bank.ifsc.slice(0, 4) + '•••••••' : undefined }; }
+    rows.push({ ...pub, balances: bal, referrals: refs.length, conversions: refs.filter((r) => r.status === 'converted').length });
   }
   const ws = await Withdrawals().find({}, { sort: { requestedAt: -1 } });
   const names = Object.fromEntries(affs.map((a) => [a._id, a.name]));
-  return { affiliates: rows, withdrawals: ws.map((w) => ({ ...w, affiliate: names[w.affiliateId] || '—' })), rules: await getRules() };
+  return { affiliates: rows, withdrawals: ws.map((w) => ({ ...w, affiliate: names[w.affiliateId] || '—' })), rules: await getRules(), modes: { email: emailMode(), payout: payoutMode(), adminKey: adminKeyMode() } };
 }
 export async function adminUpdateAffiliate(id, body = {}) {
   await ready();
@@ -470,7 +508,10 @@ export async function adminUpdateAffiliate(id, body = {}) {
   if (['pending', 'active', 'suspended', 'rejected'].includes(body.status)) patch.status = body.status;
   if (['not_submitted', 'submitted', 'verified', 'rejected'].includes(body.kycStatus)) patch.kycStatus = body.kycStatus;
   if (typeof body.note === 'string') patch.note = body.note.slice(0, 300);
-  return Affiliates().update(id, patch);
+  const a = await Affiliates().update(id, patch);
+  if (a && patch.kycStatus === 'verified') await sendEmail(a.email, 'payout_details_verified', { name: a.name.split(' ')[0] });
+  if (a && patch.kycStatus === 'rejected') await sendEmail(a.email, 'payout_details_rejected', { name: a.name.split(' ')[0], note: a.note || 'details did not match' });
+  return a;
 }
 export async function adminSetRules(body = {}) {
   const cur = await getRules(), next = { ...cur };
@@ -492,8 +533,17 @@ export async function adminDecideWithdrawal(id, { action, reason, reference } = 
   if (!step) throw err(400, 'Action must be approve, reject or pay');
   if (w.status !== step[0]) throw err(400, `Only a ${step[0]} withdrawal can be ${action === 'pay' ? 'marked paid' : action + 'd'}`);
   if (action === 'reject' && !String(reason || '').trim()) throw err(400, 'Give a reason for rejecting');
-  return Withdrawals().update(id, { status: step[1], decidedAt: now(), reason: action === 'reject' ? String(reason).trim() : w.reason, reference: action === 'pay' ? String(reference || 'UTR' + String(Date.now()).slice(-10)) : w.reference });
+  let ref = w.reference, provider = w.provider;
+  if (action === 'pay') {
+    if (reference) { ref = String(reference).trim().slice(0, 40); provider = 'manual'; } // paid outside the system, admin types the UTR
+    else { const t = await sendPayout({ amount: w.net, account: w.account }); ref = t.reference; provider = t.mode; }
+  }
+  const out = await Withdrawals().update(id, { status: step[1], decidedAt: now(), reason: action === 'reject' ? String(reason).trim() : w.reason, reference: ref, provider });
+  const a = await Affiliates().findOne({ _id: w.affiliateId });
+  if (a) await sendEmail(a.email, 'withdrawal_' + step[1], out);
+  return out;
 }
+export async function adminOutbox() { await ready(); return (await col('AffiliateOutbox').find({}, { sort: { at: -1 } })).slice(0, 100); }
 
 // Admin: referral links and codes across affiliates (SOW D step 17).
 export async function adminLinks() {
@@ -526,8 +576,8 @@ export async function adminReverseCommission(id, { note } = {}) {
   return Commissions().update(id, { status: 'reversed', note: String(note).trim().slice(0, 200) });
 }
 // Admin: payout records with tax data for filing (SOW D step 14, ADM-09).
-export async function adminPayoutExport() {
+export async function adminPayoutExport(keyMode = 'live') {
   await ready();
   const affs = Object.fromEntries((await Affiliates().find({})).map((a) => [a._id, a]));
-  return (await Withdrawals().find({}, { sort: { requestedAt: -1 } })).map((w) => ({ ...w, affiliate: affs[w.affiliateId]?.name || '—', email: affs[w.affiliateId]?.email || '', pan: affs[w.affiliateId]?.pan || '' }));
+  return (await Withdrawals().find({}, { sort: { requestedAt: -1 } })).map((w) => ({ ...w, affiliate: affs[w.affiliateId]?.name || '—', email: affs[w.affiliateId]?.email || '', pan: keyMode === 'demo' ? hidePan(affs[w.affiliateId]?.pan) : affs[w.affiliateId]?.pan || '' }));
 }

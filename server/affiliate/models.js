@@ -41,7 +41,7 @@ export const Commission = make('Commission', new Schema({
 export const Withdrawal = make('Withdrawal', new Schema({
   affiliateId: { type: String, index: true }, amount: Number, tds: Number, net: Number, account: String,
   status: { type: String, enum: ['requested', 'approved', 'paid', 'rejected'], default: 'requested' },
-  reason: String, reference: String, requestedAt: Date, decidedAt: Date,
+  reason: String, reference: String, provider: String, requestedAt: Date, decidedAt: Date,
 }));
 
 export const AffiliateTicket = make('AffiliateTicket', new Schema({
@@ -50,3 +50,7 @@ export const AffiliateTicket = make('AffiliateTicket', new Schema({
 }));
 
 export const AffiliateSettings = make('AffiliateSettings', new Schema({ key: { type: String, unique: true }, value: Schema.Types.Mixed }));
+
+export const AffiliateOutbox = make('AffiliateOutbox', new Schema({
+  to: String, template: String, subject: String, body: String, mode: String, at: { type: Date, index: true },
+}));

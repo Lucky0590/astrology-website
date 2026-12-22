@@ -4,6 +4,7 @@ import { lazy } from 'react';
 export const affiliateRoutes = [
   ['/affiliate', lazy(() => import('./pages/Landing.jsx')), 'Affiliate programme'],
   ['/affiliate/sign-in', lazy(() => import('./pages/SignIn.jsx')), 'Affiliate sign in'],
+  ['/affiliate/reset', lazy(() => import('./pages/Reset.jsx')), 'Reset password'],
   ['/affiliate/dashboard', lazy(() => import('./pages/Dashboard.jsx')), 'Affiliate dashboard'],
   ['/affiliate/links', lazy(() => import('./pages/Links.jsx')), 'Links and codes'],
   ['/affiliate/referrals', lazy(() => import('./pages/Referrals.jsx')), 'Referrals'],

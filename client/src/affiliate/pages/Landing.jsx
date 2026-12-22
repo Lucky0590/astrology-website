@@ -59,7 +59,7 @@ export default function Landing() {
     if (Object.keys(errs).length) { document.getElementById('reg-' + Object.keys(errs)[0])?.focus(); return; }
     setBusy(true);
     try {
-      const r = await affApi('/auth/register', { method: 'POST', body: f });
+      const r = await affApi('/auth/register', { method: 'POST', body: { ...f, origin: window.location.origin } });
       setToken(r.token);
       nav('/affiliate/dashboard?welcome=1');
     } catch (err) {

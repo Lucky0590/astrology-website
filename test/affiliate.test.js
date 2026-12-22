@@ -105,9 +105,10 @@ test('Step 5: withdrawal rules and admin payout management', async () => {
   assert.equal((await call(`/affiliate/admin/withdrawals/${req.body._id}`, { method: 'POST', admin: ADMIN, body: { action: 'approve' } })).body.status, 'approved');
   const paid = await call(`/affiliate/admin/withdrawals/${req.body._id}`, { method: 'POST', admin: ADMIN, body: { action: 'pay' } });
   assert.equal(paid.body.status, 'paid');
-  assert.ok(paid.body.reference);
+  assert.match(paid.body.reference, /^DEMO-UTR\d+$/, 'dummy payout provider');
   const exp = await call('/affiliate/admin/payouts', { admin: ADMIN });
-  assert.ok(exp.body.some((x) => x._id === req.body._id && x.pan));
+  const row = exp.body.find((x) => x._id === req.body._id);
+  assert.match(row.pan, /^AB•••••K$/, 'demo admin key hides PAN');
 });
 
 test('Admin: affiliates, links, commission rules and reversals', async () => {
@@ -128,4 +129,23 @@ test('Admin: affiliates, links, commission rules and reversals', async () => {
   assert.equal((await call('/affiliate/commissions', { token })).body.balances.pending, 50);
   assert.equal((await call(`/affiliate/admin/affiliates/${k._id}`, { method: 'PATCH', admin: ADMIN, body: { status: 'suspended' } })).body.status, 'suspended');
   assert.equal((await call('/affiliate/dashboard', { token })).status, 403, 'suspended affiliates are locked out');
+});
+
+test('Dummy email: outbox, reset link only for sample accounts, reset signs in once', async () => {
+  const real = await call('/affiliate/auth/forgot', { method: 'POST', body: { email: 'kavita@example.org' } });
+  assert.equal(real.body.demoLink, undefined);
+  await call('/affiliate/auth/register', { method: 'POST', body: { name: 'Real Person', email: 'real.person@gmail.test', password: 'abcd1234', agree: true } });
+  const r1 = await call('/affiliate/auth/forgot', { method: 'POST', body: { email: 'real.person@gmail.test' } });
+  assert.equal(r1.body.demoLink, undefined, 'never show a reset link for a real email on screen');
+  const r2 = await call('/affiliate/auth/forgot', { method: 'POST', body: { email: 'demo.affiliate@example.com', origin: 'http://x' } });
+  assert.match(r2.body.demoLink, /^http:\/\/x\/affiliate\/reset\?token=/);
+  const token = decodeURIComponent(r2.body.demoLink.split('token=')[1]);
+  assert.equal((await call('/affiliate/auth/reset', { method: 'POST', body: { token, password: 'short' } })).status, 400);
+  const ok = await call('/affiliate/auth/reset', { method: 'POST', body: { token, password: 'NewStars2027' } });
+  assert.ok(ok.body.token);
+  assert.equal((await call('/affiliate/auth/reset', { method: 'POST', body: { token, password: 'Another2027' } })).status, 400, 'link works once');
+  assert.equal((await call('/affiliate/auth/login', { method: 'POST', body: { email: 'demo.affiliate@example.com', password: 'NewStars2027' } })).status, 200);
+  const box = await call('/affiliate/admin/outbox', { admin: ADMIN });
+  const kinds = box.body.map((m) => m.template);
+  for (const k of ['welcome', 'reset', 'password_changed', 'withdrawal_requested', 'withdrawal_approved', 'withdrawal_paid']) assert.ok(kinds.includes(k), k);
 });
