@@ -57,7 +57,7 @@ export default function AffiliateLayout({ children }) {
               ))}
             </nav>
             <div className="side-foot aff-nav">
-              <Link to="/"><Icon name="back" size={19} /><span>Back to website</span></Link>
+              <Link to={me?.userId ? "/account/affiliate" : "/"}><Icon name="back" size={19} /><span>{me?.userId ? "Back to my account" : "Back to website"}</span></Link>
               <a href="#signout" onClick={(e) => { e.preventDefault(); signOut(); }}><Icon name="logout" size={19} /><span>Sign out</span></a>
             </div>
           </aside>

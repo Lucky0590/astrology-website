@@ -174,3 +174,31 @@ test('Demo admin key cannot read or change real accounts', async () => {
     assert.equal((await call(`/affiliate/admin/affiliates/${real._id}`, { method: 'PATCH', admin: 'real-key-123', body: { status: 'active' } })).status, 200);
   } finally { delete process.env.ADMIN_KEY; }
 });
+
+test('Profile section: a website user joins as an affiliate in one step', async () => {
+  const before = await call('/me/affiliate');
+  assert.equal(before.status, 200);
+  assert.equal(before.body.joined, false);
+  assert.ok(before.body.programme.rechargePct > 0);
+  const bad = await call('/me/affiliate/join', { method: 'POST', body: { email: 'nope' } });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.body.fields.email && bad.body.fields.agree);
+  const taken = await call('/me/affiliate/join', { method: 'POST', body: { email: 'kavita@example.com', agree: true } });
+  assert.equal(taken.status, 409, 'an email already used by another affiliate is refused');
+  const ok = await call('/me/affiliate/join', { method: 'POST', body: { agree: true, type: 'influencer', channel: 'instagram.com/priya' } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.joined, true);
+  assert.equal(ok.body.affiliate.type, 'influencer');
+  assert.equal(ok.body.affiliate.hasPassword, false);
+  assert.ok(ok.body.token && ok.body.affiliate.code);
+  const again = await call('/me/affiliate/join', { method: 'POST', body: { agree: true } });
+  assert.equal(again.body.affiliate._id, ok.body.affiliate._id, 'joining twice keeps one account');
+  const dash = await call('/affiliate/dashboard', { token: ok.body.token });
+  assert.equal(dash.status, 200, 'the same account opens the full affiliate dashboard');
+  const login = await call('/affiliate/auth/login', { method: 'POST', body: { email: ok.body.affiliate.email, password: 'whatever1' } });
+  assert.equal(login.status, 400);
+  assert.match(login.body.error, /website account/);
+  const set = await call('/affiliate/auth/password', { method: 'PUT', token: ok.body.token, body: { next: 'priya2027x' } });
+  assert.equal(set.status, 200, 'a password can be set without a current one');
+  assert.equal((await call('/affiliate/auth/login', { method: 'POST', body: { email: ok.body.affiliate.email, password: 'priya2027x' } })).status, 200);
+});

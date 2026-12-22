@@ -142,3 +142,8 @@ export async function attributeAffiliate({ code, clickedAt, name }) {
   else if (out.attributed) mem.user.referredBy = 'affiliate:' + String(code).toUpperCase();
   return out;
 }
+
+// Affiliate / influencer inside the user's profile section.
+async function meForAffiliate() { const me = await getMe(); return { id: await currentUserId(), name: me?.name, email: me?.email, phone: me?.phone }; }
+export async function myAffiliate() { return affiliate.getForUser(await meForAffiliate()); }
+export async function joinAffiliate(body) { return affiliate.joinAsUser(await meForAffiliate(), body); }

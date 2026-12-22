@@ -101,7 +101,7 @@ export async function authAffiliate(header) {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 function publicAffiliate(a) {
   const { passwordHash, ...rest } = a;
-  return { ...rest, bank: a.bank?.account ? { ...a.bank, account: '•••• ' + a.bank.account.slice(-4) } : a.bank || {} };
+  return { ...rest, hasPassword: !!a.passwordHash, bank: a.bank?.account ? { ...a.bank, account: '•••• ' + a.bank.account.slice(-4) } : a.bank || {} };
 }
 async function uniqueCode(name) {
   const base = (name.split(/\s+/)[0] || 'AFF').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'AFF';
@@ -144,6 +144,7 @@ export async function login({ email, password } = {}) {
   const t = attempts.get(e) || { n: 0, until: 0 };
   if (t.until > Date.now()) throw err(429, 'Too many attempts. Try again in a few minutes.');
   const a = await Affiliates().findOne({ email: e });
+  if (a && !a.passwordHash) throw err(400, 'You joined from your website account. Open it from Profile, then Affiliate earnings, or use Forgot password to set one.');
   if (!a || !checkPassword(String(password || ''), a.passwordHash)) {
     t.n += 1; if (t.n >= 5) { t.n = 0; t.until = Date.now() + 5 * 60e3; } attempts.set(e, t);
     throw err(401, 'Email or password is incorrect');
@@ -155,7 +156,7 @@ export async function login({ email, password } = {}) {
 
 export async function changePassword(a, { current, next } = {}) {
   const fields = {};
-  if (!checkPassword(String(current || ''), a.passwordHash)) fields.current = 'Current password is incorrect';
+  if (a.passwordHash && !checkPassword(String(current || ''), a.passwordHash)) fields.current = 'Current password is incorrect';
   const n = String(next || '');
   if (n.length < 8 || !/\d/.test(n) || !/[A-Za-z]/.test(n)) fields.next = 'Use at least 8 characters with a letter and a number';
   else if (n === current) fields.next = 'Choose a password you have not used here';
@@ -603,4 +604,44 @@ export async function adminPayoutExport(keyMode = 'live') {
   await ready();
   const affs = Object.fromEntries((await Affiliates().find({})).map((a) => [a._id, a]));
   return (await Withdrawals().find({}, { sort: { requestedAt: -1 } })).map((w) => ({ ...w, affiliate: affs[w.affiliateId]?.name || '—', email: keyMode === 'demo' && !isSample(affs[w.affiliateId]?.email) ? hideEmail(affs[w.affiliateId]?.email) : affs[w.affiliateId]?.email || '', pan: keyMode === 'demo' ? hidePan(affs[w.affiliateId]?.pan) : affs[w.affiliateId]?.pan || '' }));
+}
+
+// ---------- Affiliate inside the user's own account (profile section) ----------
+// A signed-in website user can join as an affiliate / influencer without a separate
+// sign-up. The affiliate is linked by userId; the website session opens the dashboard.
+async function summaryFor(a) {
+  const d = await dashboard(a);
+  return { joined: true, token: signToken(a._id), affiliate: d.affiliate, balances: d.balances, last30: d.last30, tier: d.tier, totals: d.totals, rules: d.rules, checklist: d.checklist };
+}
+export async function getForUser(user) {
+  await ready();
+  const a = await Affiliates().findOne({ userId: String(user.id) });
+  if (!a) {
+    const r = await getRules();
+    return { joined: false, user: { name: user.name, email: user.email || '', phone: user.phone || '' }, programme: pick(r, ['rechargePct', 'orderPct', 'firstRechargeBonus', 'windowMonths', 'holdDays', 'minWithdrawal', 'autoApprove']) };
+  }
+  if (a.status === 'suspended' || a.status === 'rejected') return { joined: true, blocked: true, status: a.status };
+  return summaryFor(a);
+}
+export async function joinAsUser(user, body = {}) {
+  await ready();
+  if (await Affiliates().findOne({ userId: String(user.id) })) return getForUser(user);
+  const email = String(body.email || user.email || '').trim().toLowerCase();
+  const fields = {};
+  if (!EMAIL.test(email)) fields.email = 'Enter the email for payout and programme updates';
+  if (!body.agree) fields.agree = 'Accept the affiliate terms to continue';
+  if (Object.keys(fields).length) throw Object.assign(err(400, 'Please fix the highlighted fields'), { fields });
+  if (await Affiliates().findOne({ email })) throw Object.assign(err(409, 'An affiliate account already uses this email'), { fields: { email: 'An affiliate account already uses this email. Use another one, or sign in to that account from the affiliate page.' } });
+  const rules = await getRules();
+  const name = String(user.name || 'Affiliate').trim();
+  const code = await uniqueCode(name);
+  const type = ['influencer', 'user', 'astrologer'].includes(body.type) ? body.type : 'user';
+  const phone = String(user.phone || '').replace(/\D/g, '').slice(-10);
+  const a = await Affiliates().insert({
+    name, email, phone, passwordHash: null, type, channel: String(body.channel || '').slice(0, 200), audience: String(body.audience || '').slice(0, 40),
+    code, status: rules.autoApprove ? 'active' : 'pending', kycStatus: 'not_submitted', bank: {}, userId: String(user.id), joinedAt: now(),
+  });
+  await Links().insert({ affiliateId: a._id, slug: code, name: 'Main link', target: '/', archived: false, createdAt: now() });
+  await sendEmail(a.email, 'welcome', { name: name.split(' ')[0], code, link: (body.origin || '') + '/r/' + code });
+  return summaryFor(a);
 }

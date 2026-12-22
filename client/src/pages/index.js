@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 
 const AccountPage = lazy(() => import('./AccountPage.jsx'));
+const AccountAffiliatePage = lazy(() => import('./AccountAffiliatePage.jsx'));
 const AstrologersPage = lazy(() => import('./AstrologersPage.jsx'));
 const BookPage = lazy(() => import('./BookPage.jsx'));
 const CartPage = lazy(() => import('./CartPage.jsx'));
@@ -26,6 +27,7 @@ const WalletPage = lazy(() => import('./WalletPage.jsx'));
 
 export const pages = [
   { path: "/account", Component: AccountPage },
+  { path: "/account/affiliate", Component: AccountAffiliatePage },
   { path: "/astrologers", Component: AstrologersPage },
   { path: "/book", Component: BookPage },
   { path: "/cart", Component: CartPage },
