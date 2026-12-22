@@ -48,6 +48,15 @@ function Body() {
       <Stat icon="coins" label="Earned in 30 days" value={inr(l.earnings, 0)} delta={delta(l.earnings, p.earnings)} />
     </div>
 
+    <div className="card" style={{ padding: '16px 22px' }}>
+      <div className="row" style={{ gap: 0, justifyContent: 'space-between' }}>
+        <span className="lbl" style={{ marginRight: 16 }}>All time</span>
+        {[['Total referrals (link visits)', count(d.totals.referrals)], ['Successful registrations', count(d.totals.registrations)], ['Conversions', count(d.totals.conversions) + ' · ' + d.totals.conversionRate + '% of sign-ups'], ['Referral earnings', inr(d.totals.earnings, 0)]].map(([l, v]) => (
+          <div key={l} style={{ padding: '6px 16px', borderLeft: '1px solid var(--line2)', flex: '1 1 150px' }}><div className="faint">{l}</div><div className="num" style={{ fontWeight: 700, fontSize: 18 }}>{v}</div></div>
+        ))}
+      </div>
+    </div>
+
     <div className="split">
       <div className="card">
         <div className="card-h"><h2>Earnings, last 30 days</h2><Link to="/affiliate/earnings" className="btn btn-ghost btn-sm">All commission <Icon name="arrow" size={14} /></Link></div>
@@ -59,6 +68,15 @@ function Body() {
           <ul className="steps">
             {d.checklist.map((c) => <li key={c.id}><Link to={c.href}><span className={'tick' + (c.done ? ' on' : '')}>{c.done ? <Icon name="check" size={14} /> : null}</span><span style={{ flex: 1, textDecoration: c.done ? 'line-through' : 'none', color: c.done ? 'var(--faint)' : 'var(--ink)' }}>{c.label}</span>{!c.done ? <Icon name="arrow" size={14} /> : null}</Link></li>)}
           </ul>
+        </div>
+        <div className="card">
+          <div className="card-h" style={{ marginBottom: 10 }}><h2>Recent activity</h2></div>
+          {d.activity.length ? <ul className="steps" aria-label="Recent referral activity">
+            {d.activity.map((x, i) => <li key={i}><div style={{ alignItems: 'flex-start' }}>
+              <span className="tick" style={{ borderColor: 'var(--gold-line)', color: 'var(--icon)', marginTop: 2 }}><Icon name={x.type === 'clicks' ? 'eye' : x.type === 'signup' ? 'users' : 'coins'} size={12} /></span>
+              <span style={{ flex: 1 }}>{x.text}{x.amount ? <b className="num" style={{ color: 'var(--ok)' }}> +{inr(x.amount)}</b> : null}{x.type === 'reversed' ? <span className="faint"> · reversed</span> : null}<span className="faint" style={{ display: 'block' }}>{shortDate(x.at)}{x.link ? ' · ' + x.link : ''}</span></span>
+            </div></li>)}
+          </ul> : <p className="faint">Clicks, sign-ups and payments from your links will show here.</p>}
         </div>
         <div className="card">
           <h3 style={{ marginBottom: 8 }}>Your rates</h3>

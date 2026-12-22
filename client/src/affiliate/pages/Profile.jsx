@@ -1,11 +1,37 @@
 // F09 Profile, bank and payout details (AFF-01).
 import React, { useState } from 'react';
 import Layout, { useMe } from '../Layout.jsx';
-import { affApi } from '../api.js';
+import { affApi, setToken } from '../api.js';
 import { Badge, Field, Icon, useToast } from '../ui.jsx';
 import { date } from '../format.js';
 
 const TYPES = { influencer: 'Creator or influencer', astrologer: 'Astrologer on the platform', user: 'User who refers friends', business: 'Business or community', other: 'Other' };
+
+function PasswordCard() {
+  const toast = useToast();
+  const [f, setF] = useState({ current: '', next: '', confirm: '' });
+  const [errs, setErrs] = useState({});
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (f.next !== f.confirm) { setErrs({ confirm: 'Passwords do not match' }); return; }
+    setBusy(true); setErrs({});
+    try { const r = await affApi('/auth/password', { method: 'PUT', body: { current: f.current, next: f.next } }); setToken(r.token); setF({ current: '', next: '', confirm: '' }); toast('Password changed. Other devices are signed out.'); }
+    catch (x) { setErrs(x.fields || { form: x.message }); }
+    finally { setBusy(false); }
+  };
+  const on = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErrs({}); };
+  return (
+    <form className="card stack" onSubmit={submit} noValidate style={{ gap: 12 }}>
+      <h3>Change password</h3>
+      {errs.form ? <div className="banner err" role="alert">{errs.form}</div> : null}
+      <Field id="pw-cur" label="Current password" error={errs.current}><input className="input" type="password" autoComplete="current-password" value={f.current} onChange={on('current')} /></Field>
+      <Field id="pw-new" label="New password" error={errs.next} hint="8+ characters with a letter and a number"><input className="input" type="password" autoComplete="new-password" value={f.next} onChange={on('next')} /></Field>
+      <Field id="pw-conf" label="Confirm new password" error={errs.confirm}><input className="input" type="password" autoComplete="new-password" value={f.confirm} onChange={on('confirm')} /></Field>
+      <button className="btn" disabled={busy || !f.current || !f.next}>{busy ? 'Changing…' : 'Change password'}</button>
+    </form>
+  );
+}
 
 function Body() {
   const { me, setMe } = useMe();
@@ -82,6 +108,7 @@ function Body() {
             <tr><td className="muted">Partner since</td><td>{date(me.joinedAt)}</td></tr>
           </tbody></table></div>
         </div>
+        <PasswordCard />
         <div className="banner"><Icon name="shield" /><div>We use your PAN and bank details only to pay you and file TDS. Account numbers are never shown in full.</div></div>
       </div>
     </div>

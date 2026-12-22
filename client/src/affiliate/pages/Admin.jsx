@@ -6,8 +6,8 @@ import { Link } from 'react-router-dom';
 import { PublicShell } from '../Layout.jsx';
 import { PublicHeader } from './Landing.jsx';
 import { affApi } from '../api.js';
-import { Badge, Empty, ErrorState, Field, Icon, Modal, PageSkeleton, Stat, useToast } from '../ui.jsx';
-import { count, date, inr } from '../format.js';
+import { Badge, Empty, ErrorState, Field, Icon, KIND, Modal, PageSkeleton, Stat, useLoad, useToast } from '../ui.jsx';
+import { count, date, download, inr, toCsv } from '../format.js';
 
 const KEY = 'aff-admin-key';
 
@@ -46,6 +46,59 @@ function Rules({ rules, onSave }) {
       </div>
       <div className="row"><button className="btn btn-gold" disabled={busy}>{busy ? 'Saving…' : 'Save rules'}</button></div>
     </form>
+  );
+}
+
+function AdminLinks({ adminKey }) {
+  const toast = useToast();
+  const { loading, error, data, reload } = useLoad(() => affApi('/admin/links', { admin: adminKey }), [adminKey]);
+  const [q, setQ] = useState('');
+  if (loading && !data) return <PageSkeleton tiles={0} />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  const rows = data.filter((l) => !q || (l.slug + ' ' + l.affiliate + ' ' + l.name).toLowerCase().includes(q.toLowerCase()));
+  const toggle = async (l) => { try { await affApi('/admin/links/' + l._id, { method: 'PATCH', body: { archived: !l.archived }, admin: adminKey }); toast(l.archived ? 'Link restored' : 'Link disabled. It no longer tracks.'); reload(); } catch (e) { toast(e.message); } };
+  return (
+    <div className="card">
+      <div className="card-h"><h2>Referral links and codes</h2><input className="input" aria-label="Search links" placeholder="Search code or affiliate" style={{ width: 260 }} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="table-wrap"><table>
+        <thead><tr><th>Code</th><th>Affiliate</th><th>Name</th><th>Opens</th><th className="r">Clicks</th><th className="r">Sign-ups</th><th className="r">Converted</th><th>Status</th><th className="r">Action</th></tr></thead>
+        <tbody>{rows.map((l) => <tr key={l._id}>
+          <td style={{ fontFamily: 'ui-monospace,monospace' }}>{l.slug}{l.main ? <> <span className="badge b-warn">Main</span></> : null}</td><td><b>{l.affiliate}</b></td><td>{l.name}</td><td>{l.target}</td>
+          <td className="r num">{count(l.clicks)}</td><td className="r num">{count(l.signups)}</td><td className="r num">{count(l.conversions)}</td>
+          <td>{l.archived ? <Badge status="closed" label="Disabled" /> : <Badge status="active" />}</td>
+          <td className="r"><button className={'btn btn-sm' + (l.archived ? '' : ' btn-danger')} onClick={() => toggle(l)}>{l.archived ? 'Restore' : 'Disable'}</button></td>
+        </tr>)}</tbody>
+      </table></div>
+    </div>
+  );
+}
+
+function AdminCommissions({ adminKey }) {
+  const toast = useToast();
+  const [status, setStatus] = useState('');
+  const { loading, error, data, reload } = useLoad(() => affApi('/admin/commissions' + (status ? '?status=' + status : ''), { admin: adminKey }), [adminKey, status]);
+  const [rev, setRev] = useState(null);
+  const [note, setNote] = useState('');
+  const reverse = async () => { try { await affApi('/admin/commissions/' + rev._id + '/reverse', { method: 'POST', body: { note }, admin: adminKey }); toast('Commission reversed'); setRev(null); reload(); } catch (e) { toast(e.message); } };
+  return (
+    <div className="card">
+      <div className="card-h"><h2>Commissions and deductions</h2>
+        <div className="seg" role="group" aria-label="Filter commissions">{[['', 'All'], ['pending', 'Pending'], ['available', 'Available'], ['reversed', 'Reversed']].map(([k, l]) => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>{l}</button>)}</div>
+      </div>
+      {loading && !data ? <PageSkeleton tiles={0} /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length ? <div className="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Affiliate</th><th>Referral</th><th>Type</th><th>Payment ref</th><th className="r">Base</th><th className="r">Rate</th><th className="r">Commission</th><th>Status</th><th className="r">Action</th></tr></thead>
+        <tbody>{data.map((c) => <tr key={c._id}>
+          <td>{date(c.at)}</td><td><b>{c.affiliate}</b></td><td>{c.referral}</td><td>{KIND[c.kind]}</td><td className="faint">{c.sourceRef}</td>
+          <td className="r num">{inr(c.base, 0)}</td><td className="r num">{c.rate ? c.rate + '%' : 'Flat'}</td><td className="r num"><b>{inr(c.amount)}</b></td>
+          <td><Badge status={c.status} />{c.status === 'reversed' && c.note ? <div className="faint">{c.note}</div> : null}</td>
+          <td className="r">{c.status !== 'reversed' ? <button className="btn btn-sm btn-danger" onClick={() => { setRev(c); setNote(''); }}>Reverse</button> : null}</td>
+        </tr>)}</tbody>
+      </table></div> : <Empty icon="coins" title="No commissions" />}
+      {rev ? <Modal title="Reverse commission" onClose={() => setRev(null)} actions={<><button className="btn" onClick={() => setRev(null)}>Cancel</button><button className="btn btn-danger" disabled={!note.trim()} onClick={reverse}>Reverse {inr(rev.amount)}</button></>}>
+        <p className="muted">Use this for a refund, a cancelled order or a fraudulent referral. {rev.affiliate} loses {inr(rev.amount)}. If it was already withdrawn, it is taken from their future commission.</p>
+        <Field id="rv-note" label="Reason shown to the affiliate"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Refunded to the customer" /></Field>
+      </Modal> : null}
+    </div>
   );
 }
 
@@ -88,7 +141,7 @@ export default function Admin() {
           </form>
         ) : state.error ? <ErrorState error={state.error} onRetry={load} /> : !d ? <PageSkeleton /> : <>
           <div className="page-h"><div><h1>Affiliates</h1><p>Approve partners, verify payout details, pay withdrawals and set commission rules.</p></div>
-            <div className="seg" role="group" aria-label="Section">{[['affiliates', 'Affiliates'], ['payouts', `Payouts · ${queue.length}`], ['rules', 'Commission rules']].map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+            <div className="seg" role="group" aria-label="Section">{[['affiliates', 'Affiliates'], ['links', 'Links and codes'], ['commissions', 'Commissions'], ['payouts', `Payouts · ${queue.length}`], ['rules', 'Rules']].map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
           </div>
           <div className="grid g4">
             <Stat icon="users" label="Affiliates" value={count(d.affiliates.length)} hint={`${d.affiliates.filter((a) => a.status === 'active').length} active`} />
@@ -114,8 +167,9 @@ export default function Admin() {
                 </tr>)}</tbody>
               </table></div>
             </div>
-          ) : tab === 'payouts' ? (
+          ) : tab === 'links' ? <AdminLinks adminKey={key} /> : tab === 'commissions' ? <AdminCommissions adminKey={key} /> : tab === 'payouts' ? (
             <div className="card">
+              <div className="card-h"><h2>Withdrawals and payouts</h2><button className="btn btn-sm" onClick={async () => { try { const rows = await affApi('/admin/payouts', { admin: key }); download('affiliate-payouts-tds.csv', toCsv(rows, [[(w) => date(w.requestedAt), 'Requested'], ['affiliate', 'Affiliate'], ['email', 'Email'], ['pan', 'PAN'], ['amount', 'Gross (INR)'], ['tds', 'TDS (INR)'], ['net', 'Net paid (INR)'], ['status', 'Status'], ['reference', 'UTR'], [(w) => (w.decidedAt ? date(w.decidedAt) : ''), 'Decided'], ['reason', 'Reason']])); } catch (e) { toast(e.message); } }}><Icon name="download" size={16} />Export with TDS (CSV)</button></div>
               {d.withdrawals.length ? <div className="table-wrap"><table>
                 <thead><tr><th>Requested</th><th>Affiliate</th><th className="r">Amount</th><th className="r">TDS</th><th className="r">Net</th><th>To</th><th>Status</th><th className="r">Actions</th></tr></thead>
                 <tbody>{d.withdrawals.map((w) => <tr key={w._id}>

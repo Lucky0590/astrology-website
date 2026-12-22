@@ -13,7 +13,7 @@ export const Affiliate = make('Affiliate', new Schema({
   status: { type: String, enum: ['pending', 'active', 'suspended', 'rejected'], default: 'active' },
   kycStatus: { type: String, enum: ['not_submitted', 'submitted', 'verified', 'rejected'], default: 'not_submitted' },
   pan: String, bank: { holder: String, account: String, ifsc: String, bankName: String },
-  userId: String, astrologerSlug: String, note: String, joinedAt: Date,
+  userId: String, astrologerSlug: String, note: String, joinedAt: Date, passwordChangedAt: Date,
 }, opts));
 
 export const AffiliateLink = make('AffiliateLink', new Schema({

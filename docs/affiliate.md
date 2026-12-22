@@ -16,12 +16,45 @@ Covers screens **F01 to F10**, requirements **AFF-01 to AFF-07** and **AUTH-06**
 | F08 | Withdrawals: request with TDS preview and confirmation, history with UTR or rejection reason | `/affiliate/withdrawals` | AFF-06, J6 |
 | F09 | Profile, PAN and bank (masked; any change goes back to verification) | `/affiliate/profile` | AFF-01 |
 | F10 | Support: FAQs, raise a ticket, ticket history with replies | `/affiliate/support` | SUP-01 |
-| D40-D42, D19-D20 (affiliate part) | Admin: affiliates list with approve / verify / suspend, payout queue (approve, reject with reason, mark paid), commission rules editor | `/admin/affiliates` | AFF-07, ADM-05, ADM-09 |
+| D40-D42, D19-D21 (affiliate part) | Admin: affiliates (approve / verify / suspend), links and codes (disable / restore), commissions (reverse with reason), payout queue (approve, reject with reason, mark paid, CSV export with TDS), commission rules | `/admin/affiliates` | AFF-07, ADM-05, ADM-09 |
 | — | Link tracker: records the click, remembers the code, opens the link's target page | `/r/:code` | AFF-02, AFF-03 |
 
 Every screen has the shared states: loading skeleton, empty state with a next action, inline field errors, page error with retry, success toast, confirmation modal for destructive or money actions, and session-expired redirect to sign in. The sidebar collapses to icons on desktop and becomes a drawer on phones.
 
 **Demo account:** `demo.affiliate@example.com` / `Affiliate@2026` (seeded with 90 days of clicks, 48 referrals, commission and payouts). **Admin key:** set `ADMIN_KEY` in the server environment. Without a database (memory mode) the key is `demo-admin`; with a database and no `ADMIN_KEY`, admin is switched off.
+
+## Scope of work check (section E and related items)
+
+| SOW item | Where it is | Status |
+|---|---|---|
+| **E1** Develop affiliate registration | F01 sign-up form, server validation, duplicate email check | Done |
+| **E1** Implement secure login | scrypt password hashing, signed 7-day sessions, 5-attempt lockout, change password (signs out other sessions), suspended accounts locked out | Done. Reset-by-email needs an email vendor (Q12) |
+| **E1** Affiliate profile management | F09 profile, PAN and bank with validation, masking and re-verification | Done |
+| **E2** Generate unique referral links and codes | Main code on sign-up, extra links with custom or automatic codes, unique across all affiliates | Done |
+| **E2** Enable referral link sharing | Copy, ready-made message, WhatsApp / native share, QR code (SVG, PNG download) | Done |
+| **E2** Track referred users and registrations | `/r/:code` click tracking, 30-day memory, credited at sign-up, F05 list | Done |
+| **E2** Monitor referral activity | F05 status, first payment, spend and earning window; dashboard recent-activity feed | Done |
+| **E3** Calculate applicable referral commissions | Rules engine: first-recharge bonus, % of recharges and orders, tier bonus, earning window, hold, reversals | Done |
+| **E3** Display earnings information | Dashboard balances, F06 available / pending / paid / lifetime | Done |
+| **E3** Display commission history | F06 table with filters and CSV | Done |
+| **E3** Track eligible referral conversions | Referral marked converted on qualifying payment; conversions in dashboard, reports and admin | Done |
+| **E4** Display total referrals | Dashboard "All time" row (link visits) and reports | Done |
+| **E4** Display successful registrations | Dashboard and reports | Done |
+| **E4** Display conversion information | Conversions and rate in dashboard, funnel and per-link table | Done |
+| **E4** Display referral-based earnings | Dashboard, F06, F07 | Done |
+| **E4** Provide performance reports | F07: date ranges, trend, funnel, earnings by type, by link, CSV and print | Done |
+| **E5** Display available earnings | Dashboard, F06, F08 | Done |
+| **E5** Withdrawal request functionality | F08 with minimum, TDS preview, confirmation, one request at a time | Done |
+| **E5** Display payout history | F08 history with UTR or rejection reason | Done |
+| **E5** Enable admin-side payout management | `/admin/affiliates` payouts: approve, reject with reason, mark paid | Done. Bank transfer itself manual until a payout vendor is chosen |
+| **Design step 6** (registration, profile, link generation, tracking, earnings, reports, payouts) | Screens F01-F10 | Done |
+| **Admin step 17** Manage affiliate and influencer accounts | Approve, verify payout details, suspend, reactivate | Done |
+| **Admin step 17** Manage referral codes and links | Admin "Links and codes" tab: search, disable, restore | Done |
+| **Admin step 17** Track conversions, monitor performance | Admin affiliates table (referrals, conversions, balance) and links tab | Done |
+| **Admin step 17** Manage commission structures | Admin "Rules" tab | Done |
+| **Admin step 14** Affiliate payout records, commissions and deductions, tax information | Payouts tab, "Commissions" tab with reversal, CSV export with PAN, gross, TDS and net | Done |
+| **Testing** Test affiliate dashboard functionality | `npm test` (8 API tests covering E1-E5 and admin) plus browser checks | Done |
+| **Deployment** Deploy the affiliate dashboard | Ships with the website on Vercel when PR 1 is merged | Waiting for your go-ahead |
 
 ## How it links to the other modules
 
@@ -55,7 +88,8 @@ These are defaults in `DEFAULT_RULES` (`server/affiliate/service.js`) and can be
 
 Public: `GET /api/affiliate/programme`, `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot`, `POST /track/click`.
 Signed in (Bearer token): `GET /me`, `GET /dashboard`, `GET|POST /links`, `PATCH /links/:id`, `GET /referrals`, `GET /commissions`, `GET /reports?days=`, `GET|POST /withdrawals`, `GET|PUT /profile`, `GET|POST /tickets`.
-Admin (`x-admin-key`): `GET /admin/overview`, `PATCH /admin/affiliates/:id`, `PUT /admin/rules`, `POST /admin/withdrawals/:id`, `POST /admin/commissions/reverse`.
+Admin (`x-admin-key`): `GET /admin/overview`, `PATCH /admin/affiliates/:id`, `GET /admin/links`, `PATCH /admin/links/:id`, `GET /admin/commissions`, `POST /admin/commissions/:id/reverse`, `POST /admin/commissions/reverse`, `PUT /admin/rules`, `POST /admin/withdrawals/:id`, `GET /admin/payouts`.
+Signed in also: `PUT /auth/password`.
 Seeker side: `POST /api/referrals/attribute`.
 
 Collections: affiliates, affiliatelinks, affiliateclicks, affiliatereferrals, commissions, withdrawals, affiliatetickets, affiliatesettings. Passwords are hashed with scrypt; tokens are HMAC-signed with `AFFILIATE_SECRET` (falls back to a key derived from the database URL).

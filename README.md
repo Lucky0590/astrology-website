@@ -12,6 +12,7 @@ React (Vite) frontend + Node.js (Express) API + MongoDB (Mongoose). Deployed on 
 npm install
 cp .env.example .env      # add MONGODB_URI, or leave empty to use in-memory sample data
 npm run dev               # React on http://localhost:5173, API on http://localhost:4000
+npm test                  # affiliate API tests (in-memory data)
 ```
 `npm run seed -- --reset` reloads the sample data into MongoDB. With a database connected, the API also seeds itself on first request if the database is empty.
 

@@ -13,7 +13,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server/index.js",
-    "seed": "node server/seed.js"
+    "seed": "node server/seed.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "dotenv": "^16.6.1",

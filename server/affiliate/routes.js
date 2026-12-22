@@ -30,6 +30,7 @@ r.get('/withdrawals', auth((a) => A.listWithdrawals(a)));
 r.post('/withdrawals', auth((a, q) => A.requestWithdrawal(a, q.body)));
 r.get('/profile', auth((a) => A.getProfile(a)));
 r.put('/profile', auth((a, q) => A.updateProfile(a, q.body)));
+r.put('/auth/password', auth((a, q) => A.changePassword(a, q.body)));
 r.get('/tickets', auth((a) => A.listTickets(a)));
 r.post('/tickets', auth((a, q) => A.createTicket(a, q.body)));
 
@@ -38,6 +39,11 @@ r.get('/admin/overview', admin(() => A.adminOverview()));
 r.patch('/admin/affiliates/:id', admin((q) => A.adminUpdateAffiliate(q.params.id, q.body)));
 r.put('/admin/rules', admin((q) => A.adminSetRules(q.body)));
 r.post('/admin/withdrawals/:id', admin((q) => A.adminDecideWithdrawal(q.params.id, q.body)));
+r.get('/admin/links', admin(() => A.adminLinks()));
+r.patch('/admin/links/:id', admin((q) => A.adminUpdateLink(q.params.id, q.body)));
+r.get('/admin/commissions', admin((q) => A.adminCommissions(q.query)));
+r.post('/admin/commissions/:id/reverse', admin((q) => A.adminReverseCommission(q.params.id, q.body)));
+r.get('/admin/payouts', admin(() => A.adminPayoutExport()));
 r.post('/admin/commissions/reverse', admin((q) => A.reverseForSource(String(q.body?.sourceRef || ''), q.body?.note)));
 
 export default r;

@@ -72,7 +72,7 @@ function secret() {
 }
 const b64 = (s) => Buffer.from(s).toString('base64url');
 export function signToken(id) {
-  const body = b64(JSON.stringify({ sub: id, exp: Date.now() + 7 * DAY }));
+  const body = b64(JSON.stringify({ sub: id, iat: Date.now(), exp: Date.now() + 7 * DAY }));
   return body + '.' + crypto.createHmac('sha256', secret()).update(body).digest('base64url');
 }
 function readToken(token) {
@@ -81,14 +81,16 @@ function readToken(token) {
   const want = crypto.createHmac('sha256', secret()).update(body).digest('base64url');
   if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
   const p = JSON.parse(Buffer.from(body, 'base64url').toString());
-  return p.exp > Date.now() ? p.sub : null;
+  return p.exp > Date.now() ? p : null;
 }
 
 export async function authAffiliate(header) {
   await ready();
-  const id = readToken(String(header || '').replace(/^Bearer\s+/i, ''));
-  if (!id) throw err(401, 'Your session has expired. Please sign in again.');
-  const a = await Affiliates().findOne({ _id: id });
+  const t = readToken(String(header || '').replace(/^Bearer\s+/i, ''));
+  if (!t) throw err(401, 'Your session has expired. Please sign in again.');
+  const a = await Affiliates().findOne({ _id: t.sub });
+  // Changing the password signs out every older session.
+  if (a && a.passwordChangedAt && (t.iat || 0) < new Date(a.passwordChangedAt).getTime()) throw err(401, 'Your password was changed. Please sign in again.');
   if (!a) throw err(401, 'Your session has expired. Please sign in again.');
   if (a.status === 'suspended' || a.status === 'rejected') throw err(403, 'This affiliate account is ' + a.status + '. Contact support.');
   return a;
@@ -147,6 +149,18 @@ export async function login({ email, password } = {}) {
   attempts.delete(e);
   if (a.status === 'suspended' || a.status === 'rejected') throw err(403, 'This affiliate account is ' + a.status + '. Contact support.');
   return { token: signToken(a._id), affiliate: publicAffiliate(a) };
+}
+
+export async function changePassword(a, { current, next } = {}) {
+  const fields = {};
+  if (!checkPassword(String(current || ''), a.passwordHash)) fields.current = 'Current password is incorrect';
+  const n = String(next || '');
+  if (n.length < 8 || !/\d/.test(n) || !/[A-Za-z]/.test(n)) fields.next = 'Use at least 8 characters with a letter and a number';
+  else if (n === current) fields.next = 'Choose a password you have not used here';
+  if (Object.keys(fields).length) throw Object.assign(err(400, 'Please fix the highlighted fields'), { fields });
+  const changed = new Date(Date.now() - 1);
+  await Affiliates().update(a._id, { passwordHash: hashPassword(n), passwordChangedAt: changed });
+  return { ok: true, token: signToken(a._id) };
 }
 
 // No email vendor yet (Q12): always answer the same way so emails cannot be probed.
@@ -271,7 +285,18 @@ export async function dashboard(a) {
     earnings: money(cs.filter((c) => c.status !== 'reversed' && inWin(c.at, from, to)).reduce((s, c) => s + c.amount, 0)),
   });
   const links = await linkMap(a._id);
+  // Recent activity feed (SOW E step 2 "monitor referral activity"): clicks grouped by day and link, sign-ups and payments.
+  const activity = [
+    ...refs.map((r) => ({ type: 'signup', at: r.joinedAt, text: `${r.name} signed up`, link: links[r.linkId]?.name })),
+    ...cs.filter((c) => c.kind !== 'first_recharge').map((c) => ({ type: c.status === 'reversed' ? 'reversed' : c.kind, at: c.at, text: `${refs.find((r) => r._id === c.referralId)?.name || 'A referral'} ${c.kind === 'order' ? 'placed a shop order' : 'recharged'} ₹${Math.round(c.base).toLocaleString('en-IN')}`, amount: c.status === 'reversed' ? 0 : c.amount, link: links[c.linkId]?.name })),
+  ];
+  const clickDays = {};
+  for (const c of clicks) { if (Date.now() - new Date(c.at).getTime() > 2 * DAY) continue; const k = dayKey(c.at); clickDays[k] = clickDays[k] || { type: 'clicks', at: c.at, n: 0, by: {} }; clickDays[k].n++; const ln = links[c.linkId]?.name || 'a link'; clickDays[k].by[ln] = (clickDays[k].by[ln] || 0) + 1; if (c.at > clickDays[k].at) clickDays[k].at = c.at; }
+  for (const v of Object.values(clickDays)) { const top = Object.entries(v.by).sort((x, y) => y[1] - x[1])[0]; activity.push({ type: 'clicks', at: v.at, text: `${v.n} ${v.n === 1 ? 'person' : 'people'} opened your links`, link: top ? 'most from ' + top[0] : undefined }); }
+  activity.sort((x, y) => new Date(y.at) - new Date(x.at));
   return {
+    totals: { referrals: clicks.length, registrations: refs.length, conversions: refs.filter((r) => r.status === 'converted').length, clicks: clicks.length, earnings: bal.lifetime, conversionRate: refs.length ? money((refs.filter((r) => r.status === 'converted').length / refs.length) * 100) : 0 },
+    activity: activity.slice(0, 8),
     affiliate: publicAffiliate(a), balances: bal, tier, rules: pick(rules, ['rechargePct', 'orderPct', 'firstRechargeBonus', 'holdDays', 'minWithdrawal', 'windowMonths']),
     last30: k(since), prev30: k(prev, since),
     earningsSeries: series(30, cs.filter((c) => c.status !== 'reversed'), (c) => c.amount),
@@ -468,4 +493,41 @@ export async function adminDecideWithdrawal(id, { action, reason, reference } = 
   if (w.status !== step[0]) throw err(400, `Only a ${step[0]} withdrawal can be ${action === 'pay' ? 'marked paid' : action + 'd'}`);
   if (action === 'reject' && !String(reason || '').trim()) throw err(400, 'Give a reason for rejecting');
   return Withdrawals().update(id, { status: step[1], decidedAt: now(), reason: action === 'reject' ? String(reason).trim() : w.reason, reference: action === 'pay' ? String(reference || 'UTR' + String(Date.now()).slice(-10)) : w.reference });
+}
+
+// Admin: referral links and codes across affiliates (SOW D step 17).
+export async function adminLinks() {
+  await ready();
+  const [affs, links, clicks, refs] = await Promise.all([Affiliates().find({}), Links().find({}, { sort: { createdAt: -1 } }), Clicks().find({}), Referrals().find({})]);
+  const names = Object.fromEntries(affs.map((a) => [a._id, a]));
+  return links.map((l) => ({ ...l, affiliate: names[l.affiliateId]?.name || '—', main: names[l.affiliateId]?.code === l.slug, clicks: clicks.filter((c) => c.linkId === l._id).length, signups: refs.filter((r) => r.linkId === l._id).length, conversions: refs.filter((r) => r.linkId === l._id && r.status === 'converted').length }));
+}
+export async function adminUpdateLink(id, { archived } = {}) {
+  await ready();
+  if (typeof archived !== 'boolean') throw err(400, 'archived must be true or false');
+  return Links().update(id, { archived });
+}
+// Admin: commissions and deductions (SOW D step 14).
+export async function adminCommissions({ status } = {}) {
+  await ready();
+  for (const a of await Affiliates().find({})) await mature(a._id);
+  const [affs, refs] = await Promise.all([Affiliates().find({}), Referrals().find({})]);
+  const names = Object.fromEntries(affs.map((a) => [a._id, a.name])), rn = Object.fromEntries(refs.map((r) => [r._id, r.name]));
+  let rows = await Commissions().find(status ? { status } : {}, { sort: { at: -1 } });
+  return rows.slice(0, 300).map((c) => ({ ...c, affiliate: names[c.affiliateId] || '—', referral: rn[c.referralId] || '—' }));
+}
+export async function adminReverseCommission(id, { note } = {}) {
+  await ready();
+  const c = await Commissions().findOne({ _id: id });
+  if (!c) return null;
+  if (c.status === 'reversed') throw err(400, 'Already reversed');
+  if (!String(note || '').trim()) throw err(400, 'Give a reason for reversing');
+  // Available commission may already be withdrawn; reversing it can take the balance below zero, which later commission offsets.
+  return Commissions().update(id, { status: 'reversed', note: String(note).trim().slice(0, 200) });
+}
+// Admin: payout records with tax data for filing (SOW D step 14, ADM-09).
+export async function adminPayoutExport() {
+  await ready();
+  const affs = Object.fromEntries((await Affiliates().find({})).map((a) => [a._id, a]));
+  return (await Withdrawals().find({}, { sort: { requestedAt: -1 } })).map((w) => ({ ...w, affiliate: affs[w.affiliateId]?.name || '—', email: affs[w.affiliateId]?.email || '', pan: affs[w.affiliateId]?.pan || '' }));
 }
