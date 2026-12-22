@@ -10,7 +10,7 @@ const TITLES = {
   '/book': 'Book a session', '/wallet': 'Wallet', '/shop': 'Shop', '/product': 'Product', '/cart': 'Cart',
   '/checkout': 'Checkout', '/orders': 'My orders', '/horoscope': 'Horoscope and blog', '/live': 'Live sessions',
   '/dashboard': 'My account', '/account': 'Profile and settings', '/consultations': 'My consultations',
-  '/refer': 'Refer and offers', '/help': 'Help and tickets', '/legal': 'Legal', '/not-found': 'Page not found',
+  '/refer': 'Refer and offers', '/account/affiliate': 'Affiliate earnings', '/help': 'Help and tickets', '/legal': 'Legal', '/not-found': 'Page not found',
 };
 
 function ScrollAndTitle() {

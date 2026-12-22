@@ -32,10 +32,13 @@ r.post('/orders', h((q) => store.createOrder(q.body || {})));
 r.get('/referrals', h(() => store.getReferrals()));
 // Seeker side of the affiliate loop (J7): remember who referred the signed-in user.
 r.post('/referrals/attribute', h((q) => store.attributeAffiliate(q.body || {})));
+// Affiliate / influencer from the user's own account (profile section).
+r.get('/me/affiliate', h(() => store.myAffiliate()));
+r.post('/me/affiliate/join', h((q) => store.joinAffiliate(q.body || {})));
 
 app.use('/api/affiliate', affiliate);
 app.use('/api', r);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
-app.use((err, req, res, next) => { if (!err.status) console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : 'Server error' }); });
+app.use((err, req, res, next) => { if (!err.status) console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : 'Server error', fields: err.fields }); });
 
 export default app;

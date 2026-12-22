@@ -100,3 +100,15 @@ Signed in also: `PUT /auth/password`.
 Seeker side: `POST /api/referrals/attribute`.
 
 Collections: affiliates, affiliatelinks, affiliateclicks, affiliatereferrals, commissions, withdrawals, affiliatetickets, affiliatesettings. Passwords are hashed with scrypt; tokens are HMAC-signed with `AFFILIATE_SECRET` (falls back to a key derived from the database URL).
+
+## Affiliate inside the user's account (profile section)
+
+A signed-in website user can work as an affiliate or influencer without a separate sign-up.
+
+- **Where:** account menu item "Affiliate earnings" (`/account/affiliate`) on every account page, an "Affiliate and influencer" card on Profile and settings, and the "Become an affiliate" card on Refer and offers.
+- **Join:** pick "Creator or influencer" or "Refer as a user", confirm the payout email, optional channel and audience size, accept terms. The affiliate account is linked to the user (`Affiliate.userId`), gets a code and a main link, and the welcome email goes to the outbox.
+- **After joining:** the page shows the link (copy, WhatsApp, QR), available and pending balance, 30-day visits, sign-ups and earnings, the next setup step, and shortcuts into the full dashboard. "Open full dashboard" signs into `/affiliate/*` with the same account; its sidebar shows "Back to my account".
+- **Password:** none is needed. Accounts joined this way can set one in the affiliate Profile page (no current password asked) to also sign in at `/affiliate/sign-in`. Signing in there before that shows a message pointing back to the account page.
+- **Safety:** one affiliate account per user; an email already used by another affiliate is refused; self-referral blocking is unchanged.
+- **API:** `GET /api/me/affiliate` (joined or not, programme terms or summary + affiliate session token), `POST /api/me/affiliate/join`.
+- **Note:** the website user session is still the prototype's sample user, so in production these endpoints must sit behind real user sign-in (OTP), like the rest of `/api/me`.

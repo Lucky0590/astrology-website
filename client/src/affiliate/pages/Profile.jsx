@@ -7,7 +7,7 @@ import { date } from '../format.js';
 
 const TYPES = { influencer: 'Creator or influencer', astrologer: 'Astrologer on the platform', user: 'User who refers friends', business: 'Business or community', other: 'Other' };
 
-function PasswordCard() {
+function PasswordCard({ hasPassword = true, onSet }) {
   const toast = useToast();
   const [f, setF] = useState({ current: '', next: '', confirm: '' });
   const [errs, setErrs] = useState({});
@@ -16,19 +16,20 @@ function PasswordCard() {
     e.preventDefault();
     if (f.next !== f.confirm) { setErrs({ confirm: 'Passwords do not match' }); return; }
     setBusy(true); setErrs({});
-    try { const r = await affApi('/auth/password', { method: 'PUT', body: { current: f.current, next: f.next } }); setToken(r.token); setF({ current: '', next: '', confirm: '' }); toast('Password changed. Other devices are signed out.'); }
+    try { const r = await affApi('/auth/password', { method: 'PUT', body: { current: f.current, next: f.next } }); setToken(r.token); setF({ current: '', next: '', confirm: '' }); toast(hasPassword ? 'Password changed. Other devices are signed out.' : 'Password set. You can now also sign in on the affiliate page.'); onSet?.(); }
     catch (x) { setErrs(x.fields || { form: x.message }); }
     finally { setBusy(false); }
   };
   const on = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErrs({}); };
   return (
     <form className="card stack" onSubmit={submit} noValidate style={{ gap: 12 }}>
-      <h3>Change password</h3>
+      <h3>{hasPassword ? 'Change password' : 'Set a password'}</h3>
+      {!hasPassword ? <p className="faint" style={{ margin: 0 }}>You joined from your website account, so you open this dashboard from there. Set a password if you also want to sign in here directly.</p> : null}
       {errs.form ? <div className="banner err" role="alert">{errs.form}</div> : null}
-      <Field id="pw-cur" label="Current password" error={errs.current}><input className="input" type="password" autoComplete="current-password" value={f.current} onChange={on('current')} /></Field>
+      {hasPassword ? <Field id="pw-cur" label="Current password" error={errs.current}><input className="input" type="password" autoComplete="current-password" value={f.current} onChange={on('current')} /></Field> : null}
       <Field id="pw-new" label="New password" error={errs.next} hint="8+ characters with a letter and a number"><input className="input" type="password" autoComplete="new-password" value={f.next} onChange={on('next')} /></Field>
       <Field id="pw-conf" label="Confirm new password" error={errs.confirm}><input className="input" type="password" autoComplete="new-password" value={f.confirm} onChange={on('confirm')} /></Field>
-      <button className="btn" disabled={busy || !f.current || !f.next}>{busy ? 'Changing…' : 'Change password'}</button>
+      <button className="btn" disabled={busy || (hasPassword && !f.current) || !f.next}>{busy ? 'Saving…' : hasPassword ? 'Change password' : 'Set password'}</button>
     </form>
   );
 }
@@ -108,7 +109,7 @@ function Body() {
             <tr><td className="muted">Partner since</td><td>{date(me.joinedAt)}</td></tr>
           </tbody></table></div>
         </div>
-        <PasswordCard />
+        <PasswordCard hasPassword={me.hasPassword !== false} onSet={() => setMe({ ...me, hasPassword: true })} />
         <div className="banner"><Icon name="shield" /><div>We use your PAN and bank details only to pay you and file TDS. Account numbers are never shown in full.</div></div>
       </div>
     </div>
